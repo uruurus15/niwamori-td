@@ -34,6 +34,7 @@ for (let i = 0; i < STAGES.length + 1; i++) {
   try {
     for (let f = 0; f < 900; f++) { step(s); if (f % 15 === 0) { if (R.tick) R.tick(s); R.draw(s, {}); } if (s.over) break; }
     R.draw(s, { selected: s.towers[0] });
+    s.over = 'win'; for (let f = 0; f < 140; f++) { R.tick(s); if (f % 10 === 0) R.draw(s, {}); } // 勝ったときのお祝い
   } catch (e) { ng++; console.log('NG render stage', i + 1, e.message); }
 }
 console.log(ng ? `${ng} NG` : 'render OK');

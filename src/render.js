@@ -20,6 +20,7 @@ export function createRenderer(canvas) {
   const lctx = light.getContext('2d');
   let bg = null, bgFor = null, frame = 0, th = TH.day;
   const parts = [], lines = [], texts = [];
+  let winT = 0, blooms = []; // 守りきったあとのお祝い（花が咲く・番人が跳ねる・文字）
   let goalShake = 0, shake = 0, rainFlash = 0;
   const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 140 - 60, y: 30 + (i * 67) % 200, w: 70 + (i * 31) % 50, v: 0.12 + i * 0.03 }));
 
@@ -116,6 +117,7 @@ export function createRenderer(canvas) {
     for (const l of lines) l.t++;
     for (let i = lines.length - 1; i >= 0; i--) if (lines[i].t >= lines[i].life) lines.splice(i, 1);
     for (const x of texts) x.t++;
+    if (winT) { winT++; for (const b of blooms) b.t++; }
     for (let i = texts.length - 1; i >= 0; i--) if (texts[i].t >= texts[i].life) texts.splice(i, 1);
     if (goalShake > 0) goalShake--;
     if (shake > 0) shake--;
@@ -135,7 +137,8 @@ export function createRenderer(canvas) {
 
   // ---------- 描画 ----------
   function draw(s, ui = {}) {
-    if (bgFor !== s) { bg = makeBg(s); bgFor = s; parts.length = 0; lines.length = 0; texts.length = 0; }
+    if (bgFor !== s) { bg = makeBg(s); bgFor = s; parts.length = 0; lines.length = 0; texts.length = 0; winT = 0; blooms = []; }
+    if (s.over === 'win' && !winT) startWin(s);
     ctx.save();
     if (shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * shake * 0.5), Math.round((Math.random() - 0.5) * shake * 0.5));
     ctx.drawImage(bg, 0, 0);
@@ -175,8 +178,19 @@ export function createRenderer(canvas) {
       ctx.strokeStyle = `rgba(255,240,150,${k})`; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(t.x, t.y + 3); ctx.lineTo(o.x, o.y + 3); ctx.stroke(); ctx.setLineDash([]);
       const mx = (t.x + o.x) / 2, my = (t.y + o.y) / 2 + 3; ctx.fillStyle = `rgba(255,240,150,${Math.min(1, k + 0.3)})`; ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
     }
+    // お祝いの花（菜園に近い所から順に咲く）
+    for (const b of blooms) {
+      if (b.t < 0) continue;
+      const k = Math.min(1, b.t / 12), sz = 1 + k * 2.2;
+      ctx.fillStyle = '#3c7a2a'; ctx.fillRect(b.x, b.y, 1, 3);
+      ctx.fillStyle = b.col; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + b.rot; ctx.beginPath(); ctx.arc(b.x + Math.cos(a) * sz, b.y + Math.sin(a) * sz, sz * 0.75, 0, 6.28); ctx.fill(); }
+      ctx.fillStyle = '#ffe070'; ctx.fillRect(b.x - 0.5, b.y - 0.5, 1.5, 1.5);
+    }
     const tw = [...s.towers].sort((a, b) => a.y - b.y);
-    for (const t of tw) drawTower(ctx, t, frame, t === sel);
+    for (const t of tw) {
+      if (winT) { const ph = winT - (t.uid % 7) * 4, jump = ph > 0 && ph < 90 ? Math.abs(Math.sin(ph * 0.16)) * 4 * (1 - ph / 90) : 0; ctx.save(); ctx.translate(0, -jump); drawTower(ctx, t, frame, t === sel); ctx.restore(); }
+      else drawTower(ctx, t, frame, t === sel);
+    }
     if (s.shishi) { // ししおどし: 水がたまると傾いて、カコン
       const sh = s.shishi, x = Math.round(sh.x), y = Math.round(sh.y), fill = sh.t / SHISHI_T;
       const tilt = fill > 0.9 ? (fill - 0.9) / 0.1 * 0.55 : sh.t < 18 ? 0.55 * (1 - sh.t / 18) : 0;
@@ -206,7 +220,29 @@ export function createRenderer(canvas) {
     ctx.textAlign = 'center';
     for (const x of texts) { const a = 1 - x.t / x.life; ctx.globalAlpha = a; ctx.font = x.big ? 'bold 10px sans-serif' : 'bold 8px sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(x.s, x.x + 1, x.y - x.t * 0.4 + 1); ctx.fillStyle = x.c; ctx.fillText(x.s, x.x, x.y - x.t * 0.4); }
     ctx.globalAlpha = 1;
+    if (winT > 20) {
+      const k = Math.min(1, (winT - 20) / 10), cx = OX + 208, cy = OY + 112;
+      ctx.fillStyle = `rgba(20,40,16,${0.5 * k})`; ctx.fillRect(OX, cy - 18 * k, 416, 36 * k);
+      ctx.fillStyle = `rgba(255,240,170,${0.8 * k})`; ctx.fillRect(OX, cy - 18 * k, 416, 1); ctx.fillRect(OX, cy + 18 * k - 1, 416, 1);
+      if (k >= 1) {
+        ctx.font = `bold ${Math.round(22 + Math.max(0, 6 - (winT - 30)) * 2)}px serif`;
+        ctx.fillStyle = '#1a2a10'; ctx.fillText('守りきった！', cx + 2, cy + 9);
+        ctx.fillStyle = '#fff0a0'; ctx.fillText('守りきった！', cx, cy + 7);
+      }
+    }
     ctx.restore();
+  }
+  function startWin(s) {
+    winT = 1; blooms = [];
+    const [gc, gr] = s.goal, gp = tileCenter(Math.min(COLS - 1, gc), Math.min(ROWS - 1, gr));
+    const cols = ['#ff8aa8', '#ffffff', '#ffd860', '#c8a0ff', '#ff9a60', '#8ad0ff'];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (s.grid[r][c] !== 0 || hash(c, r, 777) > 0.42) continue;
+      const p = tileCenter(c, r), x = p.x + (hash(c, r, 778) - 0.5) * 10, y = p.y + (hash(c, r, 779) - 0.5) * 10;
+      blooms.push({ x: Math.round(x), y: Math.round(y), t: -Math.round(Math.hypot(x - gp.x, y - gp.y) * 0.22) - 10, col: cols[Math.floor(hash(c, r, 780) * cols.length)], rot: hash(c, r, 781) * 6 });
+    }
+    for (let i = 0; i < 30; i++) { const a = i / 30 * 6.28; P({ x: gp.x, y: gp.y, vx: Math.cos(a) * 2.2, vy: Math.sin(a) * 2.2, life: 40, color: i % 2 ? '#ffe070' : '#fff', size: 1.5 }); }
+    P({ ring: true, x: gp.x, y: gp.y, size: 6, grow: 3, life: 30, color: '#fff4a0' });
   }
   // 草むら（風で揺れる）
   function drawGrass(s) {

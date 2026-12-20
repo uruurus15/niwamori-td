@@ -11,7 +11,7 @@ const wrap = $('wrap'), canvas = $('game');
 const R = createRenderer(canvas);
 
 let s = null, mode = 'title', acc = 0, lastT = 0, speed = 1, shownAt = 0;
-let build = null, selected = null, hover = null, finished = false;
+let build = null, selected = null, hover = null, finished = false, winWait = 0;
 let save = loadSave();
 const MODE_NAME = { first: '先頭', strong: '体力の多い虫', last: '最後尾' };
 
@@ -139,7 +139,7 @@ function toggleBuild(id) {
 function startStage(i) {
   audio.unlock();
   s = newGame(i);
-  build = null; selected = null; finished = false; acc = 0; speed = 1;
+  build = null; selected = null; finished = false; acc = 0; speed = 1; winWait = 0;
   R.resetBg();
   $('stage-name').textContent = i === -1 ? `∞ ${ENDLESS.name}` : `${STAGES[i].id}. ${STAGES[i].name}`;
   show('play');
@@ -339,7 +339,8 @@ function frame(t) {
       for (let i = 0; i < speed && !s.over; i++) { step(s); flushFx(); }
       R.tick(s);
     }
-    if (s.over && !finished) endStage();
+    // 勝ったときは少しお祝いを見せてから結果へ（負けはすぐ）
+    if (s.over && !finished) { if (s.over === 'win' && (winWait = (winWait || 0) + 1) < 120) { /* お祝い中 */ } else { winWait = 0; endStage(); } }
     if (hover) hover.ok = canPlace(s, hover.c, hover.r) && (!build || s.dew >= TOWERS[build].cost);
     R.draw(s, { build, hover, selected });
     hudUpdate();
@@ -361,5 +362,5 @@ function demoGame() {
 
 renderStages();
 show('title');
-window.__nw = { get s() { return s; }, startStage, show, save: () => save, version: VERSION, step, place, upgrade, callWave, flushFx: () => flushFx() };
+window.__nw = { get s() { return s; }, startStage, show, save: () => save, version: VERSION, step, place, upgrade, callWave, flushFx: () => flushFx(), R };
 requestAnimationFrame(frame);
