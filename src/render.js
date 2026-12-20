@@ -276,17 +276,28 @@ export function createRenderer(canvas) {
     const [c, r] = s.goal, p = tileCenter(Math.min(COLS - 1, c), Math.min(ROWS - 1, r));
     const sx = goalShake ? (Math.random() - 0.5) * 3 : 0;
     ctx.save(); ctx.translate(p.x + sx, p.y);
-    ctx.fillStyle = '#6a4a2a'; ctx.fillRect(-10, -8, 20, 17);
-    ctx.fillStyle = '#7e5a34'; for (let i = 0; i < 3; i++) ctx.fillRect(-10, -6 + i * 6, 20, 2);
-    // キャベツとトマト
-    const v = [[-5, -4, 'c'], [4, -4, 't'], [-4, 3, 't'], [5, 3, 'c']];
-    for (const [x, y, k] of v) {
-      if (k === 'c') { ctx.fillStyle = '#8ad060'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.28); ctx.fill(); ctx.fillStyle = '#b8f090'; ctx.fillRect(x - 1, y - 2, 2, 2); }
-      else { ctx.fillStyle = '#e8402a'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 6.28); ctx.fill(); ctx.fillStyle = '#4a9a3a'; ctx.fillRect(x - 1, y - 4, 2, 2); ctx.fillStyle = '#ffa090'; ctx.fillRect(x - 1, y - 1, 1, 1); }
-    }
+    // 木の枠と畝
+    ctx.fillStyle = '#4a3018'; ctx.fillRect(-13, -11, 26, 23);
+    ctx.fillStyle = '#6a4a2a'; ctx.fillRect(-11, -9, 22, 19);
+    ctx.fillStyle = '#7e5a34'; for (let i = 0; i < 3; i++) ctx.fillRect(-11, -7 + i * 6, 22, 2);
+    ctx.fillStyle = '#8a6a40'; ctx.fillRect(-13, -11, 26, 2); ctx.fillRect(-13, 10, 26, 2);
+    // 野菜8つ。命が減るほど食べられて、根元だけ残る（20 の命で8つ）
+    const v = [[-7, -5, 'c'], [0, -6, 't'], [7, -5, 'n'], [-4, 0, 'e'], [4, 0, 'c'], [-7, 5, 't'], [0, 5, 'n'], [7, 5, 'e']];
+    const keep = Math.ceil(Math.max(0, s.lives) / 20 * v.length), order = [3, 6, 1, 4, 7, 0, 5, 2];
+    const sway = Math.sin(frame * 0.05) * 0.6;
+    v.forEach(([x, y, k], i) => {
+      const alive = order.indexOf(i) >= v.length - keep;
+      if (!alive) { ctx.fillStyle = '#5a8a3a'; ctx.fillRect(x - 1, y, 2, 2); ctx.fillStyle = '#4a3018'; ctx.fillRect(x - 2, y + 2, 4, 1); return; }
+      if (k === 'c') { ctx.fillStyle = '#6ab048'; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 6.28); ctx.fill(); ctx.fillStyle = '#8ad060'; ctx.beginPath(); ctx.arc(x, y - 0.5, 2.6, 0, 6.28); ctx.fill(); ctx.fillStyle = '#c8f0a0'; ctx.fillRect(x - 1, y - 2, 2, 2); }
+      else if (k === 't') { ctx.fillStyle = '#4a9a3a'; ctx.fillRect(x - 0.5 + sway, y - 6, 1, 4); ctx.fillStyle = '#e8402a'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 6.28); ctx.fill(); ctx.fillStyle = '#4a9a3a'; ctx.fillRect(x - 2, y - 3, 4, 1); ctx.fillStyle = '#ffa090'; ctx.fillRect(x - 1.5, y - 1.5, 1, 1); }
+      else if (k === 'n') { ctx.fillStyle = '#5ab040'; for (let j = -1; j <= 1; j++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + j * 3 + sway, y - 6); ctx.lineTo(x + j * 3 + 1 + sway, y - 6); ctx.closePath(); ctx.fill(); } ctx.fillStyle = '#f08a30'; ctx.fillRect(x - 1.5, y - 1, 3, 3); }
+      else { ctx.fillStyle = '#3a8a3a'; ctx.fillRect(x - 1, y - 4, 2, 2); ctx.fillStyle = '#6a3a8a'; ctx.beginPath(); ctx.ellipse(x, y, 2.3, 3.2, 0.3, 0, 6.28); ctx.fill(); ctx.fillStyle = '#a080c8'; ctx.fillRect(x - 1, y - 1, 1, 2); }
+    });
+    // 立て札
+    ctx.fillStyle = '#8a6a40'; ctx.fillRect(10, -18, 2, 8); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(5, -21, 12, 5); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(7, -19, 8, 1);
     ctx.restore();
     // 命が減ったら赤く
-    if (goalShake) { ctx.fillStyle = `rgba(255,60,60,${goalShake / 40})`; ctx.fillRect(p.x - 12, p.y - 10, 24, 21); }
+    if (goalShake) { ctx.fillStyle = `rgba(255,60,60,${goalShake / 40})`; ctx.fillRect(p.x - 14, p.y - 12, 28, 25); }
   }
 
   function drawEnemy(e) {
