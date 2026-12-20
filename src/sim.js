@@ -20,6 +20,7 @@ export function posAt(path, d) {
   const g = path.seg[path.seg.length - 1]; return { x: g.b.x, y: g.b.y, ang: 0 };
 }
 
+export const SUN_N = 3, SUN_MUL = 1.2, SUN_FARM = 1.3;
 export function newGame(stageIdx) {
   const st = stageIdx === -1 ? ENDLESS : STAGES[stageIdx];
   const s = {
@@ -42,6 +43,17 @@ export function newGame(stageIdx) {
     const big = kind === 'pond' || kind === 'well';
     for (let y = r; y < r + (big ? 2 : 1); y++) for (let x = c; x < c + (big ? 2 : 1); x++) if (y < ROWS && x < COLS && s.grid[y][x] === 0) s.grid[y][x] = 2;
   }
+  // 日だまり: 道のとなりの空きマスから、離れた3つ
+  const hh = (c, r) => { let h = (c * 374761393 + r * 668265263 + (st.id || 99) * 1442695041) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const cand = [];
+  for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
+    if (s.grid[r][c] !== 0) continue;
+    let n = 0; for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + 1; x++) if (s.grid[y][x] === 1) n++;
+    if (n >= 2) cand.push({ c, r, k: hh(c, r) });
+  }
+  cand.sort((a, b) => a.k - b.k);
+  s.sun = [];
+  for (const p of cand) { if (s.sun.length >= SUN_N) break; if (s.sun.every(q => Math.max(Math.abs(q.c - p.c), Math.abs(q.r - p.r)) >= 5)) s.sun.push({ c: p.c, r: p.r }); }
   return s;
 }
 
@@ -52,7 +64,9 @@ export function place(s, id, c, r) {
   if (!canPlace(s, c, r) || s.dew < d.cost || s.over) { snd(s, 'no'); return null; }
   s.dew -= d.cost; s.spent += d.cost;
   const p = tileCenter(c, r);
-  const t = { uid: s.uid++, id, c, r, x: p.x, y: p.y, lv: 1, cd: 10, mode: 'first', invested: d.cost, ang: -Math.PI / 2, anim: 0, kills: 0, dmgDone: 0 };
+  const sun = (s.sun || []).some(q => q.c === c && q.r === r);
+  if (sun) { fx(s, 'sun', { x: p.x, y: p.y }); }
+  const t = { uid: s.uid++, id, c, r, x: p.x, y: p.y, sun, lv: 1, cd: 10, mode: 'first', invested: d.cost, ang: -Math.PI / 2, anim: 0, kills: 0, dmgDone: 0 };
   s.towers.push(t); s.grid[r][c] = 3;
   const before = new Set(s.towers.filter(o => (o.buddy || []).length).map(o => o.uid + ':' + o.buddy.length));
   relink(s);
@@ -110,8 +124,8 @@ export function buddyMul(t, k) { let m = 1; for (const b of t.buddy || []) if (b
 export function stats(t) {
   const d = TOWERS[t.id], i = t.lv - 1;
   return {
-    range: d.range * LV.range[i] * buddyMul(t, 'range'), rate: d.rate ? Math.round(d.rate * LV.rate[i] * buddyMul(t, 'rate')) : 0,
-    dmg: d.dmg ? d.dmg * LV.dmg[i] * buddyMul(t, 'dmg') : 0, yield: d.yield ? d.yield[i] : 0, dps: d.dps ? d.dps * LV.dmg[i] * buddyMul(t, 'dps') : 0, slow: d.slow ? LV.slow[i] : 0,
+    range: d.range * LV.range[i] * buddyMul(t, 'range') * (t.sun ? SUN_MUL : 1), rate: d.rate ? Math.round(d.rate * LV.rate[i] * buddyMul(t, 'rate')) : 0,
+    dmg: d.dmg ? d.dmg * LV.dmg[i] * buddyMul(t, 'dmg') * (t.sun ? SUN_MUL : 1) : 0, yield: d.yield ? Math.round(d.yield[i] * (t.sun ? SUN_FARM : 1)) : 0, dps: d.dps ? d.dps * LV.dmg[i] * buddyMul(t, 'dps') * (t.sun ? SUN_MUL : 1) : 0, slow: d.slow ? LV.slow[i] : 0,
     splash: d.splash ? d.splash * (1 + 0.1 * i) : 0,
   };
 }
@@ -159,7 +173,7 @@ export function step(s) {
     const d = TOWERS[t.id];
     if (d.kind === 'farm') { // 露草: 波のあいだだけ露を集める
       if (t.anim > 0) t.anim--;
-      if (busy && --t.cd <= 0) { t.cd = d.rate; const y = d.yield[t.lv - 1]; s.dew += y; s.farmed = (s.farmed || 0) + y; t.anim = 24; fx(s, 'dew', { x: t.x, y: t.y, n: y }); snd(s, 'dew'); }
+      if (busy && --t.cd <= 0) { t.cd = d.rate; const y = Math.round(d.yield[t.lv - 1] * (t.sun ? SUN_FARM : 1)); s.dew += y; s.farmed = (s.farmed || 0) + y; t.anim = 24; fx(s, 'dew', { x: t.x, y: t.y, n: y }); snd(s, 'dew'); }
       continue;
     }
     if (d.kind === 'aura') continue;

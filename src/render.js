@@ -86,6 +86,7 @@ export function createRenderer(canvas) {
       case 'goldGot': texts.push({ x: e.x, y: e.y - 14, s: '金のチョウ！ +' + e.n, t: 0, life: 90, c: '#ffe070', big: true }); for (let i = 0; i < 14; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 34, color: '#ffd040', size: 1.5 }); break;
       case 'goldAway': texts.push({ x: e.x - 20, y: e.y - 10, s: 'チョウが逃げた', t: 0, life: 60, c: '#e8d8a0' }); break;
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
+      case 'sun': texts.push({ x: e.x, y: e.y - 14, s: '☀ 日だまり', t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 5, grow: 1, life: 26, color: 'rgba(255,240,160,0.95)' }); break;
       case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
       case 'dew': texts.push({ x: e.x, y: e.y - 10, s: '+' + e.n, t: 0, life: 44, c: '#9fe0ff' }); for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y - 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 26, color: '#bfe8ff', size: 1 }); P({ ring: true, x: e.x, y: e.y - 2, size: 3, grow: 0.6, life: 16, color: 'rgba(160,210,255,0.9)' }); break;
       case 'leak': goalShake = 20; texts.push({ x: e.x, y: e.y - 8, s: '-' + e.n, t: 0, life: 50, c: '#ff7070' }); break;
@@ -123,6 +124,20 @@ export function createRenderer(canvas) {
     if (shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * shake * 0.5), Math.round((Math.random() - 0.5) * shake * 0.5));
     ctx.drawImage(bg, 0, 0);
     drawGrass(s);
+    // 日だまり
+    for (const q of s.sun || []) {
+      const x = OX + q.c * T + T / 2, y = OY + q.r * T + T / 2, k = 0.5 + 0.5 * Math.sin(frame * 0.05 + q.c);
+      const gr = ctx.createRadialGradient(x, y, 1, x, y, T * 0.9); gr.addColorStop(0, `rgba(255,240,160,${0.42 + 0.15 * k})`); gr.addColorStop(1, 'rgba(255,230,140,0)');
+      ctx.fillStyle = gr; ctx.fillRect(x - T, y - T, T * 2, T * 2);
+      // 光の柱と、マスのふち
+      const bm = ctx.createLinearGradient(0, y - 34, 0, y + T / 2); bm.addColorStop(0, 'rgba(255,245,190,0)'); bm.addColorStop(1, `rgba(255,245,190,${0.22 + 0.1 * k})`);
+      ctx.fillStyle = bm; ctx.beginPath(); ctx.moveTo(x - 4, y - 34); ctx.lineTo(x + 6, y - 34); ctx.lineTo(x + T / 2, y + T / 2); ctx.lineTo(x - T / 2, y + T / 2); ctx.fill();
+      ctx.fillStyle = `rgba(255,235,130,${0.22 + 0.12 * k})`; ctx.fillRect(x - T / 2, y - T / 2, T, T);
+      ctx.strokeStyle = 'rgba(255,240,150,0.9)'; ctx.setLineDash([3, 2]); ctx.strokeRect(x - T / 2 + 0.5, y - T / 2 + 0.5, T - 1, T - 1); ctx.setLineDash([]);
+      ctx.strokeStyle = `rgba(255,245,190,${0.35 + 0.3 * k})`; ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i++) { const a = frame * 0.01 + i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); ctx.lineTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8); ctx.stroke(); }
+      if (s.grid[q.r][q.c] === 0) { ctx.fillStyle = 'rgba(255,250,210,0.8)'; ctx.fillRect(x - 1, y - 1, 2, 2); }
+    }
     drawGoal(s);
     // 毒の霧（キノコのまわり）
     for (const t of s.towers) if (t.id === 'mush' && t.cd > TOWERS.mush.rate * 0.5) { const S = stats(t); ctx.fillStyle = `rgba(170,100,220,${0.12 * (t.cd / TOWERS.mush.rate)})`; ctx.beginPath(); ctx.arc(t.x, t.y, S.range, 0, 6.28); ctx.fill(); }
