@@ -68,6 +68,7 @@ export function createRenderer(canvas) {
   function P(o) { parts.push(Object.assign({ vx: 0, vy: 0, life: 24, t: 0, size: 2, color: '#fff', g: 0 }, o)); }
   function onFx(s, e) {
     switch (e.t) {
+      case 'slash': lines.push({ kind: 'slash', x: e.x, y: e.y, ang: e.ang, r: e.r, life: 9, t: 0 }); break;
       case 'tongue': lines.push({ kind: 'tongue', x: e.x, y: e.y - 2, x2: e.x2, y2: e.y2, life: 7, t: 0 }); break;
       case 'beam': lines.push({ kind: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0, w: 1 + e.lv }); for (let i = 0; i < 5; i++) P({ x: e.x2, y: e.y2, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 14, color: '#fff2a0' }); break;
       case 'sting': P({ ring: true, x: e.x, y: e.y, size: e.r * 0.5, grow: 1.2, life: 10, color: '#ffd040' }); for (let i = 0; i < 6; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 12, color: '#ffe080' }); break;
@@ -283,6 +284,7 @@ export function createRenderer(canvas) {
   }
   function drawLine(l) {
     const k = 1 - l.t / l.life;
+    if (l.kind === 'slash') { const k = 1 - l.t / l.life; ctx.strokeStyle = `rgba(230,255,200,${0.85 * k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(l.x, l.y, l.r * (0.7 + 0.3 * (1 - k)), l.ang - 1.1, l.ang + 1.1); ctx.stroke(); ctx.lineWidth = 1; return; }
     if (l.kind === 'tongue') {
       const ext = l.t < 3 ? l.t / 3 : 1 - (l.t - 3) / (l.life - 3);
       const x2 = l.x + (l.x2 - l.x) * ext, y2 = l.y + (l.y2 - l.y) * ext;
@@ -320,6 +322,21 @@ export function drawTower(ctx, t, frame, sel) {
   const X = Math.round(t.x), Y = Math.round(t.y), an = t.anim || 0;
   ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(X, Y + 5, 7, 2.5, 0, 0, 6.28); ctx.fill();
   switch (t.id) {
+    case 'kama': {
+      const sw = an > 6 ? 1 : 0, a = t.ang || 0, fx = Math.cos(a), fy = Math.sin(a);
+      ctx.fillStyle = '#5a9a2a'; ctx.beginPath(); ctx.ellipse(X, Y + 2, 3, 5, 0, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#7ac040'; ctx.beginPath(); ctx.ellipse(X, Y - 2, 2.2, 3, 0, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#8ad04a'; ctx.beginPath(); ctx.moveTo(X - 3.5, Y - 6); ctx.lineTo(X + 3.5, Y - 6); ctx.lineTo(X, Y - 3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#203010'; ctx.fillRect(X - 3, Y - 6, 1.4, 1.4); ctx.fillRect(X + 1.6, Y - 6, 1.4, 1.4);
+      ctx.strokeStyle = '#a8e060'; ctx.lineWidth = 1.3;
+      for (const side of [-1, 1]) {
+        const bx = X + side * 2, by = Y - 2, ex = bx + fx * (5 + sw * 3) + side * fy * 2, ey = by + fy * (5 + sw * 3) - side * fx * 2;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.lineTo(ex - fx * 3 + side * fy, ey - fy * 3 - side * fx); ctx.stroke();
+      }
+      if (t.lv >= 2) { ctx.fillStyle = '#e8402a'; ctx.fillRect(X - 2, Y + 1, 4, 1); }
+      if (t.lv >= 3) { ctx.fillStyle = '#ffd040'; ctx.fillRect(X - 2, Y - 9, 4, 1.5); }
+      break;
+    }
     case 'frog': {
       const sq = an > 6 ? 1 : 0;
       ctx.fillStyle = '#4e9a3a'; ctx.beginPath(); ctx.ellipse(X, Y + 2 + sq, 6, 4.5 - sq, 0, 0, 6.28); ctx.fill();

@@ -168,6 +168,14 @@ export function step(s) {
     t.cd = S.rate; t.anim = 12;
     if (d.kind === 'single') { damage(s, tg, S.dmg, t); fx(s, 'tongue', { x: t.x, y: t.y, x2: tg.x, y2: tg.y }); snd(s, 'tongue'); }
     else if (d.kind === 'beam') { damage(s, tg, S.dmg, t, true); fx(s, 'hit', { x: tg.x, y: tg.y, n: Math.round(S.dmg), big: true }); fx(s, 'beam', { x: t.x, y: t.y - 4, x2: tg.x, y2: tg.y, lv: t.lv }); snd(s, 'beam'); }
+    else if (d.kind === 'slash') {
+      const near = s.enemies.filter(e => !e.dead && !e.fly && Math.hypot(e.x - t.x, e.y - t.y) < S.range + e.r).sort((a, b) => b.d - a.d).slice(0, 2);
+      for (const e of near) {
+        if (!e.boss && e.hp <= e.maxHp * d.execute) { damage(s, e, e.hp + 999, t, true); fx(s, 'hit', { x: e.x, y: e.y, n: '斬', big: true }); }
+        else damage(s, e, S.dmg, t);
+      }
+      fx(s, 'slash', { x: t.x, y: t.y, ang: t.ang, r: S.range }); snd(s, 'slash');
+    }
     else if (d.kind === 'splash') { s.shots.push({ x: t.x, y: t.y - 4, tx: tg.x, ty: tg.y, tgt: tg, dmg: S.dmg, splash: S.splash, from: t, sp: 2.8 }); snd(s, 'buzz'); }
     else if (d.kind === 'poison') {
       let n = 0;

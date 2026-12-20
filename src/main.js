@@ -187,7 +187,7 @@ window.addEventListener('keydown', e => {
   audio.unlock();
   if (mode === 'play' && s) {
     const k = e.code;
-    if (/^Digit[1-6]$/.test(k)) { toggleBuild(TOWER_KEYS[+k.slice(5) - 1]); e.preventDefault(); return; }
+    if (/^Digit[1-7]$/.test(k)) { toggleBuild(TOWER_KEYS[+k.slice(5) - 1]); e.preventDefault(); return; }
     if (k === 'Escape') { if (build || selected) { build = null; selected = null; } else show('pause'); e.preventDefault(); return; }
     if (k === 'Space' || k === 'KeyN') { doCall(); e.preventDefault(); return; }
     if (k === 'KeyF') { cycleSpeed(); return; }

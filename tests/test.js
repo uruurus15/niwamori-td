@@ -7,6 +7,7 @@ let bad = 0; const NG = (...a) => { bad++; console.log('NG', ...a); };
 const PLANS = {
   ふつう: ['frog', 'frog', 'scare', 'hive', 'frog', 'mush', 'lens', 'hive', 'scare', 'lens', 'mush', 'frog'],
   カエルだけ: ['frog'],
+  カマキリ入り: ['frog', 'frog', 'scare', 'kama', 'hive', 'mush', 'lens', 'kama', 'scare', 'lens', 'hive', 'frog'],
 };
 function run(si, bot) {
   const s = newGame(si);

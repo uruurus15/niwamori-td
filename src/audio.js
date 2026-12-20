@@ -49,6 +49,7 @@ const MAKE = {
   sell: () => norm(mix(ring(mk(0.3), 2637, METAL, 0.5, 0, 0.07), ring(mk(0.3), 2093, METAL, 0.4, 0.05, 0.07)), 0.2),
   no: () => norm(ring(mk(0.15), 300, WOOD, 1, 0, 0.05), 0.28),
   click: () => norm(ring(mk(0.08), 1400, WOOD, 1, 0, 0.03), 0.2),
+  slash: () => norm(env(bp(noise(mk(0.09), 6), 3200, 1.6), 0.001, 0.07), 0.16),
   tongue: () => norm(mix(env(bp(noise(mk(0.07), 4), 1800, 1.2), 0.002, 0.05), sine(mk(0.07), 380, 0.5, 0, 0.02)), 0.18),
   beam: () => norm(mix(env(hp(noise(mk(0.3), 5), 2500), 0.01, 0.25, 1.6), ring(mk(0.3), 1320, GLASS, 0.25, 0, 0.12)), 0.26),
   buzz: () => { const d = bp(noise(mk(0.25), 6), 260, 2.5); for (let i = 0; i < d.length; i++) d[i] *= (0.5 + 0.5 * Math.sin(i / SR * 2 * Math.PI * 180)) * Math.sin(Math.PI * i / d.length); return norm(d, 0.12); },
