@@ -1,5 +1,6 @@
 // main.js — 画面・操作・ループ・保存
 import { ENDLESS, BUDDIES, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, ENEMIES, STAGES, upCost } from './data.js';
+import { ACH, checkAch } from './ach.js';
 import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, canPlace, stats, stars, LIVES, castRain, RAIN_CD } from './sim.js';
 import { createRenderer, drawTower } from './render.js';
 import * as audio from './audio.js';
@@ -27,7 +28,34 @@ function fit() {
 window.addEventListener('resize', fit); fit();
 
 // ---------- 画面の切り替え ----------
-const screens = ['title', 'howto', 'pause', 'result'];
+const screens = ['title', 'howto', 'pause', 'result', 'ach'];
+// 実績
+let achQ = [], achBusy = false;
+function achieve(c, ev) {
+  const got = checkAch(save, c, ev);
+  if (!got.length) return;
+  writeSave();
+  achQ.push(...got); if (!achBusy) popAch();
+}
+function stageCtx() { return { win: s.over === 'win', lives: s.lives, maxLives: LIVES, kills: s.kills, gold: s.goldKills || 0, lv3: s.towers.some(t => t.lv >= 3), spent: s.spent || 0 }; }
+function popAch() {
+  const a = achQ.shift(); if (!a) { achBusy = false; return; }
+  achBusy = true;
+  const el = $('achpop'); el.innerHTML = `<small>実績</small><b>${a.name}</b><i>${a.desc}</i>`;
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  audio.play('ok');
+  setTimeout(popAch, 2600);
+}
+function buildAch() {
+  const box = $('ach-list'); box.innerHTML = '';
+  const have = save.ach || {};
+  for (const a of ACH) {
+    const d = document.createElement('div'); d.className = 'achrow' + (have[a.id] ? ' got' : '');
+    d.innerHTML = `<b>${have[a.id] ? '★' : '☆'} ${a.name}</b><span>${a.desc}</span>`;
+    box.appendChild(d);
+  }
+  $('ach-count').textContent = `${ACH.filter(a => have[a.id]).length} / ${ACH.length}`;
+}
 function show(name) {
   if (name !== mode) shownAt = performance.now();
   mode = name;
@@ -39,6 +67,9 @@ function show(name) {
 function click(id, fn) { $(id).addEventListener('click', () => { if (performance.now() - shownAt < 400) return; audio.unlock(); audio.play('click'); fn(); }); }
 
 click('b-howto', () => show('howto'));
+click('b-ach', () => { buildAch(); show('ach'); });
+click('b-ach-back', () => show('title'));
+if (checkAch(save).length) writeSave();
 click('b-how-back', () => show('title'));
 click('b-resume', () => show('play'));
 click('b-retry', () => startStage(s.stage));
@@ -123,6 +154,7 @@ function endStage() {
     const got = win ? s.waves.length : Math.max(0, s.wave - 1);
     const best = save.endless || 0;
     if (got > best) { save.endless = got; writeSave(); }
+    achieve(stageCtx());
     $('res-body').innerHTML = `
     <div class="rtitle">${win ? '終わりのない庭を守りきった！' : '庭が食べられてしまった…'}</div>
     <div class="bigstars endless">${got} 波</div>
@@ -138,6 +170,7 @@ function endStage() {
     return;
   }
   if (win && n > (save.stars[st.id] || 0)) { save.stars[st.id] = n; rec = true; writeSave(); }
+  achieve(stageCtx());
   const next = s.stage + 1 < STAGES.length;
   $('res-body').innerHTML = `
     <div class="rtitle">${win ? '菜園を守りきった！' : '菜園が食べられてしまった…'}</div>
@@ -228,6 +261,7 @@ function flushFx() { for (const e of s.fx) handleFx(e); s.fx = []; }
 function handleFx(e) {
   if (e.t === 'snd') { audio.play(e.n); return; }
   if (e.t === 'wave') { if (e.endlessBoss) { banner('親分がやって来た！', `${e.n} 波目`); return; } if (s.st.endless) return; if (e.boss) banner('親分がやって来た！', `最後の波`); else if (e.n === s.waves.length) banner(`最後の波`, 'これをしのげば守りきれる'); return; }
+  if (e.t === 'buddy') achieve({}, 'buddy');
   if (e.t === 'bossIn') { toast(`${ENEMIES[e.id].name}が来た！`); return; }
   R.onFx(s, e);
 }

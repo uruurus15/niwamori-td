@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>にわもり</title>
 <meta name="description" content="雨上がりの菜園に押し寄せる虫たちを、カエルやハチの巣で守るタワーディフェンス。ブラウザで遊べます。">
-<link rel="stylesheet" href="style.css?v=2026.12.21c">
-<script type="importmap">{"imports":{"./src/audio.js":"./src/audio.js?v=2026.12.21c","./src/data.js":"./src/data.js?v=2026.12.21c","./src/main.js":"./src/main.js?v=2026.12.21c","./src/render.js":"./src/render.js?v=2026.12.21c","./src/sim.js":"./src/sim.js?v=2026.12.21c","./src/version.js":"./src/version.js?v=2026.12.21c"}}</script>
+<link rel="stylesheet" href="style.css?v=2026.12.21d">
+<script type="importmap">{"imports":{"./src/ach.js":"./src/ach.js?v=2026.12.21d","./src/audio.js":"./src/audio.js?v=2026.12.21d","./src/data.js":"./src/data.js?v=2026.12.21d","./src/main.js":"./src/main.js?v=2026.12.21d","./src/render.js":"./src/render.js?v=2026.12.21d","./src/sim.js":"./src/sim.js?v=2026.12.21d","./src/version.js":"./src/version.js?v=2026.12.21d"}}</script>
 </head>
 <body>
 <div id="wrap">
@@ -44,12 +44,19 @@
     <div id="stages"></div>
     <div class="menu row">
       <button id="b-howto">あそびかた</button>
+      <button id="b-ach">実績</button>
       <button id="b-sound">音：あり</button>
     </div>
     <div id="title-info"></div>
     <div id="ver"></div>
   </div>
 
+  <div id="scr-ach" class="scr dim">
+    <h2>実績 <small id="ach-count"></small></h2>
+    <div id="ach-list"></div>
+    <div class="menu row"><button id="b-ach-back">もどる</button></div>
+  </div>
+  <div id="achpop"></div>
   <div id="scr-howto" class="scr dim">
     <h2>あそびかた</h2>
     <p class="tips">虫は土の道を通って、奥の菜園をめざします。菜園までたどり着かれると命が減り、0 になると負けです。<br>
@@ -92,6 +99,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="src/main.js?v=2026.12.21c"></script>
+<script type="module" src="src/main.js?v=2026.12.21d"></script>
 </body>
 </html>

@@ -246,7 +246,7 @@ function damage(s, e, amt, by, pierce, quiet) {
   if (by) by.dmgDone += d;
   if (!quiet) e.flash = 4;
   if (e.hp <= 0) {
-    e.dead = true; s.kills++;
+    e.dead = true; s.kills++; if (e.id === 'gold') s.goldKills = (s.goldKills || 0) + 1;
     if (by) by.kills++;
     const E = ENEMIES[e.id];
     s.dew += E.dew;

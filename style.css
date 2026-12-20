@@ -107,3 +107,16 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 #nextw .nw.fly { border-color: #80b8e8; background: rgba(30,50,80,0.75); }
 #nextw .nw.hard { border-color: #b0a090; background: rgba(60,50,40,0.8); }
 #nextw .nw.boss { border-color: #ff7060; background: rgba(90,30,24,0.85); }
+
+#ach-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35em 0.8em; max-width: 46em; margin: 0.5em auto; text-align: left; }
+.achrow { padding: 0.35em 0.6em; border-radius: 6px; background: rgba(24,34,18,0.88); border: 1px solid #4a6038; opacity: 0.6; }
+.achrow b { display: block; font-size: 0.95em; }
+.achrow span { font-size: 0.78em; opacity: 0.85; }
+.achrow.got { opacity: 1; border-color: #e8d060; box-shadow: 0 0 8px rgba(232,208,96,0.3); }
+.achrow.got b { color: #f4e48a; }
+#achpop { position: absolute; right: 1em; top: 3.2em; z-index: 50; min-width: 14em; padding: 0.5em 0.9em; border-radius: 8px; background: rgba(20,28,14,0.94); border: 2px solid #e8d060; color: #f0f4dc; box-shadow: 0 0 14px rgba(232,208,96,0.45); pointer-events: none; opacity: 0; transform: translateX(20px); }
+#achpop small { display: block; font-size: 0.72em; letter-spacing: 0.3em; color: #e8d060; }
+#achpop b { display: block; }
+#achpop i { font-style: normal; font-size: 0.78em; opacity: 0.85; }
+#achpop.go { animation: achpop 2.5s ease both; }
+@keyframes achpop { 0% { opacity: 0; transform: translateX(20px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(10px); } }
