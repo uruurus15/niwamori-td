@@ -1,5 +1,5 @@
 // main.js — 画面・操作・ループ・保存
-import { BUDDIES, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, ENEMIES, STAGES, upCost } from './data.js';
+import { ENDLESS, BUDDIES, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, ENEMIES, STAGES, upCost } from './data.js';
 import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, canPlace, stats, stars, LIVES, castRain, RAIN_CD } from './sim.js';
 import { createRenderer, drawTower } from './render.js';
 import * as audio from './audio.js';
@@ -64,6 +64,14 @@ function renderStages() {
     b.addEventListener('click', () => { if (performance.now() - shownAt < 400) return; audio.unlock(); audio.play('click'); startStage(i); });
     box.appendChild(b);
   });
+  { // 終わりのない庭
+    const ok = (save.stars[ENDLESS.unlockAfter] || 0) > 0;
+    const b = document.createElement('button'); b.className = 'stage endless';
+    b.innerHTML = `<span class="no">∞</span><span class="nm">${ENDLESS.name}</span><span class="sb">${ok ? ENDLESS.sub + '・10波ごとに親分' : ENDLESS.unlockAfter + '面をクリアすると開く'}</span><span class="st">${save.endless ? '記録 ' + save.endless + ' 波' : ''}</span>`;
+    if (!ok) { b.classList.add('locked'); b.disabled = true; }
+    b.addEventListener('click', () => { if (performance.now() - shownAt < 400) return; audio.unlock(); audio.play('click'); startStage(-1); });
+    box.appendChild(b);
+  }
   const tot = Object.values(save.stars).reduce((a, b) => a + b, 0);
   $('title-info').textContent = tot ? `集めた星 ${tot} / ${STAGES.length * 3}` : '';
 }
@@ -102,15 +110,33 @@ function startStage(i) {
   s = newGame(i);
   build = null; selected = null; finished = false; acc = 0; speed = 1;
   R.resetBg();
-  $('stage-name').textContent = `${STAGES[i].id}. ${STAGES[i].name}`;
+  $('stage-name').textContent = i === -1 ? `∞ ${ENDLESS.name}` : `${STAGES[i].id}. ${STAGES[i].name}`;
   show('play');
-  banner(`${STAGES[i].id}. ${STAGES[i].name}`, '番人を置いて、「はじめる」で虫がやって来ます');
+  banner(i === -1 ? `∞ ${ENDLESS.name}` : `${STAGES[i].id}. ${STAGES[i].name}`, i === -1 ? `何波しのげるか。10波ごとに親分が来る${save.endless ? `（記録 ${save.endless}波）` : ''}` : '番人を置いて、「はじめる」で虫がやって来ます');
 }
 
 function endStage() {
   finished = true;
   const win = s.over === 'win', n = stars(s), st = s.st;
   let rec = false;
+  if (st.endless) {
+    const got = win ? s.waves.length : Math.max(0, s.wave - 1);
+    const best = save.endless || 0;
+    if (got > best) { save.endless = got; writeSave(); }
+    $('res-body').innerHTML = `
+    <div class="rtitle">${win ? '終わりのない庭を守りきった！' : '庭が食べられてしまった…'}</div>
+    <div class="bigstars endless">${got} 波</div>
+    <table>
+      <tr><th>しのいだ波</th><td>${got}</td></tr>
+      <tr><th>これまでの記録</th><td>${Math.max(best, got)} 波</td></tr>
+      <tr><th>追い払った虫</th><td>${s.kills}</td></tr>
+      <tr><th>置いた番人</th><td>${s.towers.length}</td></tr>
+    </table>
+    ${got > best ? '<div class="newrec">記録を更新！</div>' : ''}`;
+    $('b-res-next').style.display = 'none';
+    setTimeout(() => { if (finished && mode === 'play') show('result'); }, 1200);
+    return;
+  }
   if (win && n > (save.stars[st.id] || 0)) { save.stars[st.id] = n; rec = true; writeSave(); }
   const next = s.stage + 1 < STAGES.length;
   $('res-body').innerHTML = `
@@ -201,7 +227,7 @@ function banner(big, small) {
 function flushFx() { for (const e of s.fx) handleFx(e); s.fx = []; }
 function handleFx(e) {
   if (e.t === 'snd') { audio.play(e.n); return; }
-  if (e.t === 'wave') { if (e.boss) banner('親分がやって来た！', `最後の波`); else if (e.n === s.waves.length) banner(`最後の波`, 'これをしのげば守りきれる'); return; }
+  if (e.t === 'wave') { if (e.endlessBoss) { banner('親分がやって来た！', `${e.n} 波目`); return; } if (s.st.endless) return; if (e.boss) banner('親分がやって来た！', `最後の波`); else if (e.n === s.waves.length) banner(`最後の波`, 'これをしのげば守りきれる'); return; }
   if (e.t === 'bossIn') { toast(`${ENEMIES[e.id].name}が来た！`); return; }
   R.onFx(s, e);
 }
@@ -210,7 +236,7 @@ let lastHud = '';
 function hudUpdate() {
   $('dew').textContent = s.dew;
   $('lives').textContent = s.lives;
-  $('wavec').textContent = `${Math.min(s.wave, s.waves.length)} / ${s.waves.length}`;
+  $('wavec').textContent = s.st.endless ? `${s.wave}` : `${Math.min(s.wave, s.waves.length)} / ${s.waves.length}`;
   const wb = $('b-wave');
   if (s.wave >= s.waves.length) { wb.disabled = true; wb.textContent = '最後の波'; }
   else if (s.firstWait) { wb.disabled = false; wb.innerHTML = 'はじめる <small>Space</small>'; wb.classList.add('pulse'); }

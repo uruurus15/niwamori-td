@@ -1,5 +1,5 @@
 // sim.js — タワーディフェンスの中身（60Hz 固定・DOM 非依存）
-import { BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, LV, ENEMIES, STAGES, makeWaves, waveHp, waveBonus, upCost } from './data.js';
+import { ENDLESS, BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, LV, ENEMIES, STAGES, makeWaves, waveHp, waveBonus, upCost } from './data.js';
 
 export const LIVES = 20;
 
@@ -21,7 +21,7 @@ export function posAt(path, d) {
 }
 
 export function newGame(stageIdx) {
-  const st = STAGES[stageIdx];
+  const st = stageIdx === -1 ? ENDLESS : STAGES[stageIdx];
   const s = {
     stage: stageIdx, st, f: 0, lives: LIVES, dew: st.dew, waves: makeWaves(st), wave: 0, cd: 60 * 30, firstWait: true,
     spawnQ: [], enemies: [], towers: [], shots: [], fx: [], over: null, kills: 0, leaks: 0, uid: 1, spent: 0, rainCd: RAIN_FIRST, rainT: 0, rains: 0,
@@ -94,7 +94,7 @@ function startWave(s) {
   s.wave++; s.firstWait = false;
   s.cd = s.wave < s.waves.length ? last + 60 * 14 : 0;
   snd(s, w === s.waves.length - 1 && s.st.boss ? 'boss' : 'wave');
-  fx(s, 'wave', { n: s.wave, boss: w === s.waves.length - 1 && !!s.st.boss });
+  fx(s, 'wave', { n: s.wave, boss: w === s.waves.length - 1 && !!s.st.boss, endlessBoss: !!s.st.endless && groups.some(g => ENEMIES[g.id].boss) });
 }
 // となり効果を結び直す（置く・売るたびに）
 export function relink(s) {

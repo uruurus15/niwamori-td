@@ -92,6 +92,13 @@ export const STAGES = [
   },
 ];
 
+// 終わりのない庭: 4面をクリアすると開く。10波ごとに親分
+export const ENDLESS = {
+  id: 'E', name: '終わりのない庭', sub: '何波しのげるか', dew: 320, waves: 90, hpMul: 1.3, theme: 'day', endless: true, unlockAfter: 4,
+  paths: [[[-1, 2], [22, 2], [22, 6], [3, 6], [3, 10], [22, 10], [22, 14], [26, 14]]],
+  pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [4, 'snail'], [6, 'cater'], [9, 'beetle']],
+  deco: [[24, 4, 'tree'], [0, 8, 'pond'], [24, 8, 'rock'], [1, 13, 'flower'], [12, 15, 'flower'], [12, 0, 'tree']],
+};
 // 波を組み立てる（決まった手順なので毎回同じ）。H は波全体の体力の目安
 export function makeWaves(st) {
   const waves = [];
@@ -110,6 +117,7 @@ export function makeWaves(st) {
       groups.push({ id, n, gap, delay: k * 150, path: k % st.paths.length });
     });
     if (st.boss && w === st.waves - 1) groups.push({ id: st.boss, n: 1, gap: 0, delay: 300, path: 0 });
+    if (st.endless && (w + 1) % 10 === 0) groups.push({ id: (w + 1) % 20 === 0 ? 'crow' : 'slug', n: 1 + Math.floor(w / 30), gap: 240, delay: 300, path: 0 });
     waves.push(groups);
   }
   return waves;
