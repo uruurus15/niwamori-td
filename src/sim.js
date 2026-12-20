@@ -75,6 +75,7 @@ export function sell(s, t) {
   snd(s, 'sell'); fx(s, 'sell', { x: t.x, y: t.y });
 }
 export function cycleMode(t) { const m = ['first', 'strong', 'last']; t.mode = m[(m.indexOf(t.mode) + 1) % m.length]; }
+function rnd(s) { if (s.rs === undefined) s.rs = 9001 + (s.st.id === 'E' ? 77 : s.st.id * 131); s.rs = (s.rs * 1103515245 + 12345) & 0x7fffffff; return s.rs / 0x7fffffff; }
 export function callWave(s) {
   if (s.over || s.wave >= s.waves.length) return 0;
   const bonus = s.firstWait ? 0 : Math.floor(s.cd / 60);
@@ -90,6 +91,8 @@ function startWave(s) {
     s.spawnQ.push({ id: g.id, t, path: (g.path + (s.paths.length > 1 ? i % 2 : 0)) % s.paths.length, hm });
     last = Math.max(last, t);
   }
+  // 金色のチョウ: 3波目から 30% で1匹（波の途中に）
+  if (w >= 2 && rnd(s) < 0.3) { s.spawnQ.push({ id: 'gold', t: Math.round(last * (0.3 + rnd(s) * 0.4)), path: Math.floor(rnd(s) * s.paths.length), hm: Math.max(1, hm * 0.5) }); s.goldSeen = (s.goldSeen || 0) + 1; }
   s.dew += waveBonus(w);
   s.wave++; s.firstWait = false;
   s.cd = s.wave < s.waves.length ? last + 60 * 14 : 0;
@@ -143,7 +146,8 @@ export function step(s) {
     if (e.flash > 0) e.flash--;
     if (e.d >= s.paths[e.path].total) {
       e.dead = true; e.leaked = true;
-      const L = ENEMIES[e.id].leak || 1;
+      const L = ENEMIES[e.id].leak ?? 1;
+      if (ENEMIES[e.id].bonusBug) { fx(s, 'goldAway', { x: e.x, y: e.y }); continue; }
       s.lives = Math.max(0, s.lives - L); s.leaks += L;
       snd(s, 'leak'); fx(s, 'leak', { x: e.x, y: e.y, n: L });
       if (s.lives <= 0) { s.over = 'lose'; snd(s, 'lose'); }
@@ -232,6 +236,7 @@ function damage(s, e, amt, by, pierce, quiet) {
     if (by) by.kills++;
     const E = ENEMIES[e.id];
     s.dew += E.dew;
+    if (E.bonusBug) { s.goldGot = (s.goldGot || 0) + 1; fx(s, 'goldGot', { x: e.x, y: e.y, n: E.dew }); snd(s, 'buddy'); }
     fx(s, 'kill', { x: e.x, y: e.y, id: e.id, dew: E.dew }); snd(s, e.boss ? 'bossdie' : 'squish');
     if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
   }

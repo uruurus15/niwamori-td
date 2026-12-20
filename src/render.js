@@ -83,6 +83,8 @@ export function createRenderer(canvas) {
       }
       case 'hit': texts.push({ x: e.x + (Math.random() - 0.5) * 6, y: e.y - 8, s: String(e.n), t: 0, life: e.big ? 34 : 28, c: e.big ? '#fff2a0' : '#d8ecff', big: e.big }); break;
       case 'rain': rainFlash = 40; for (let i = 0; i < 160; i++) P({ x: Math.random() * 416, y: OY - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(190,215,255,0.7)', size: 1, rain: true }); for (let i = 0; i < 30; i++) P({ ring: true, x: Math.random() * 416, y: OY + Math.random() * 256, size: 1, grow: 0.35, life: 30 + Math.random() * 30, color: 'rgba(220,235,255,0.7)' }); break;
+      case 'goldGot': texts.push({ x: e.x, y: e.y - 14, s: '金のチョウ！ +' + e.n, t: 0, life: 90, c: '#ffe070', big: true }); for (let i = 0; i < 14; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 34, color: '#ffd040', size: 1.5 }); break;
+      case 'goldAway': texts.push({ x: e.x - 20, y: e.y - 10, s: 'チョウが逃げた', t: 0, life: 60, c: '#e8d8a0' }); break;
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
       case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
       case 'dew': texts.push({ x: e.x, y: e.y - 10, s: '+' + e.n, t: 0, life: 44, c: '#9fe0ff' }); for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y - 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 26, color: '#bfe8ff', size: 1 }); P({ ring: true, x: e.x, y: e.y - 2, size: 3, grow: 0.6, life: 16, color: 'rgba(160,210,255,0.9)' }); break;
@@ -225,6 +227,15 @@ export function createRenderer(canvas) {
         ctx.fillStyle = C('#d8c8a0'); ctx.beginPath(); ctx.ellipse(-1, -w * 0.5 - 1, 3, w * 0.7, -0.3, 0, 6.28); ctx.ellipse(-1, w * 0.5 + 1, 3, w * 0.7, 0.3, 0, 6.28); ctx.fill();
         ctx.fillStyle = '#8a7050'; ctx.beginPath(); ctx.arc(-1, -w * 0.5 - 1, 1, 0, 6.28); ctx.arc(-1, w * 0.5 + 1, 1, 0, 6.28); ctx.fill();
         ctx.fillStyle = C('#6a5038'); ctx.fillRect(-4, -1, 8, 2); break;
+      }
+      case 'gold': {
+        const w = Math.abs(Math.sin(f * 0.5)) * 6 + 1.5;
+        ctx.fillStyle = 'rgba(255,220,90,0.35)'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, 6.28); ctx.fill();
+        ctx.fillStyle = C('#ffd040'); ctx.beginPath(); ctx.ellipse(-1, -w * 0.55 - 1, 3.6, w * 0.75, -0.3, 0, 6.28); ctx.ellipse(-1, w * 0.55 + 1, 3.6, w * 0.75, 0.3, 0, 6.28); ctx.fill();
+        ctx.fillStyle = C('#ff9a20'); ctx.beginPath(); ctx.arc(-1, -w * 0.55 - 1, 1.3, 0, 6.28); ctx.arc(-1, w * 0.55 + 1, 1.3, 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#5a3a10'; ctx.fillRect(-4, -0.8, 8, 1.6);
+        if (frame % 4 === 0) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 0.4, vy: 0.3, life: 26, color: '#ffe070', size: 1 });
+        break;
       }
       case 'pill': {
         if (e.curl > 0) {

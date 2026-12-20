@@ -35,6 +35,7 @@ export const ENEMIES = {
   moth:   { name: 'ガ', hp: 24, spd: 0.72, fly: true, dew: 5, r: 5 },
   pill:   { name: 'ダンゴムシ', hp: 54, spd: 0.48, armor: 1, dew: 7, r: 5, curl: true },
   beetle: { name: 'カブトムシ', hp: 190, spd: 0.3, armor: 7, dew: 14, r: 7 },
+  gold:   { name: '金色のチョウ', hp: 40, spd: 1.25, fly: true, dew: 45, r: 5, leak: 0, bonusBug: true },
   slug:   { name: 'なめくじ親分', hp: 1150, spd: 0.21, armor: 4, dew: 120, r: 10, boss: true, leak: 10 },
   crow:   { name: 'カラス', hp: 1250, spd: 0.31, fly: true, dew: 120, r: 10, boss: true, leak: 10 },
 };
