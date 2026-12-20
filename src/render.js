@@ -6,6 +6,7 @@ const TH = {
   day:   { g1: '#6fae4a', g2: '#79b851', g3: '#5f9a3e', dirt: '#b48a5a', dirt2: '#a27a4c', edge: '#8a6a40', dark: 0 },
   rain:  { g1: '#5a8f44', g2: '#63984a', g3: '#4e7e3a', dirt: '#8c6a48', dirt2: '#7c5e40', edge: '#6a5034', dark: 0.18 },
   night: { g1: '#3f6a46', g2: '#457250', g3: '#365c3c', dirt: '#7a6450', dirt2: '#6c5846', edge: '#56463a', dark: 0.5 },
+  dusk:  { g1: '#7a9a4a', g2: '#84a452', g3: '#6c8a40', dirt: '#b07a50', dirt2: '#9c6a44', edge: '#7a5634', dark: 0.12, tint: 'rgba(255,140,60,0.10)' },
   storm: { g1: '#5c7a4a', g2: '#648252', g3: '#506c40', dirt: '#8a7458', dirt2: '#7c684e', edge: '#62523e', dark: 0.25 },
 };
 function hash(x, y, k = 0) { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -81,6 +82,7 @@ export function createRenderer(canvas) {
       }
       case 'hit': texts.push({ x: e.x + (Math.random() - 0.5) * 6, y: e.y - 8, s: String(e.n), t: 0, life: e.big ? 34 : 28, c: e.big ? '#fff2a0' : '#d8ecff', big: e.big }); break;
       case 'rain': rainFlash = 40; for (let i = 0; i < 160; i++) P({ x: Math.random() * 416, y: OY - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(190,215,255,0.7)', size: 1, rain: true }); for (let i = 0; i < 30; i++) P({ ring: true, x: Math.random() * 416, y: OY + Math.random() * 256, size: 1, grow: 0.35, life: 30 + Math.random() * 30, color: 'rgba(220,235,255,0.7)' }); break;
+      case 'dew': texts.push({ x: e.x, y: e.y - 10, s: '+' + e.n, t: 0, life: 44, c: '#9fe0ff' }); for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y - 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 26, color: '#bfe8ff', size: 1 }); P({ ring: true, x: e.x, y: e.y - 2, size: 3, grow: 0.6, life: 16, color: 'rgba(160,210,255,0.9)' }); break;
       case 'leak': goalShake = 20; texts.push({ x: e.x, y: e.y - 8, s: '-' + e.n, t: 0, life: 50, c: '#ff7070' }); break;
       case 'place': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.8, life: 20, color: '#c8b088' }); break;
       case 'upgrade': for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); break;
@@ -141,6 +143,7 @@ export function createRenderer(canvas) {
     // 雲の影
     if (!th.dark) for (const c of clouds) { ctx.fillStyle = 'rgba(20,40,30,0.09)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, c.w, c.w * 0.4, 0, 0, 6.28); ctx.ellipse(c.x + c.w * 0.6, c.y + 6, c.w * 0.6, c.w * 0.3, 0, 0, 6.28); ctx.fill(); }
     if (s.rainT > 0 || rainFlash > 0) { ctx.fillStyle = `rgba(40,60,100,${Math.min(0.22, (s.rainT > 0 ? 0.18 : 0) + rainFlash / 200)})`; ctx.fillRect(0, OY, 416, 256); }
+    if (th.tint) { ctx.fillStyle = th.tint; ctx.fillRect(0, OY, 416, 256); }
     drawLight(s);
     for (const q of parts) if (q.glow) { ctx.fillStyle = `rgba(232,255,144,${0.5 + 0.5 * Math.sin(q.t * 0.1)})`; ctx.fillRect(q.x, q.y, 1, 1); }
     ctx.textAlign = 'center';
@@ -333,6 +336,18 @@ export function drawTower(ctx, t, frame, sel) {
       ctx.fillStyle = t.lv >= 3 ? '#c050e0' : '#a050c0'; ctx.beginPath(); ctx.ellipse(X, Y - 2 - pf, 6 + pf, 4, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(X - 6 - pf, Y - 2 - pf, 12 + pf * 2, 1);
       ctx.fillStyle = '#fff'; ctx.fillRect(X - 3, Y - 4 - pf, 2, 1); ctx.fillRect(X + 1, Y - 5 - pf, 2, 1); ctx.fillRect(X + 3, Y - 3 - pf, 1, 1);
       if (t.lv >= 2) { ctx.fillStyle = '#b868d8'; ctx.beginPath(); ctx.ellipse(X + 5, Y + 3, 2.5, 1.6, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#f0e8d8'; ctx.fillRect(X + 4, Y + 3, 2, 2); }
+      break;
+    }
+    case 'tsuyu': {
+      const pulse = an > 0 ? an / 24 : 0;
+      ctx.fillStyle = '#4a8a3a'; ctx.fillRect(X - 0.5, Y - 3, 1.5, 9); ctx.fillRect(X - 4, Y + 1, 4, 1.5); ctx.fillRect(X + 1, Y + 3, 4, 1.5);
+      ctx.fillStyle = '#5a8ae8'; ctx.beginPath(); ctx.ellipse(X - 2.5, Y - 5, 3, 2.4, -0.4, 0, 6.28); ctx.ellipse(X + 2.5, Y - 5, 3, 2.4, 0.4, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#ffe070'; ctx.fillRect(X - 1, Y - 3, 2, 2);
+      if (t.lv >= 3) { ctx.fillStyle = '#8ab0ff'; ctx.beginPath(); ctx.ellipse(X, Y - 8, 2, 1.6, 0, 0, 6.28); ctx.fill(); }
+      // しずく
+      const dy = Math.sin(frame * 0.08 + X) * 0.8;
+      ctx.fillStyle = `rgba(190,230,255,${0.7 + 0.3 * pulse})`; ctx.beginPath(); ctx.arc(X + 5, Y - 1 + dy, 1.6 + pulse, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillRect(X + 4, Y - 2 + Math.round(dy), 1, 1);
       break;
     }
     case 'lens': {

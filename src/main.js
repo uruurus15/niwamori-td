@@ -161,7 +161,7 @@ window.addEventListener('keydown', e => {
   audio.unlock();
   if (mode === 'play' && s) {
     const k = e.code;
-    if (/^Digit[1-5]$/.test(k)) { toggleBuild(TOWER_KEYS[+k.slice(5) - 1]); e.preventDefault(); return; }
+    if (/^Digit[1-6]$/.test(k)) { toggleBuild(TOWER_KEYS[+k.slice(5) - 1]); e.preventDefault(); return; }
     if (k === 'Escape') { if (build || selected) { build = null; selected = null; } else show('pause'); e.preventDefault(); return; }
     if (k === 'Space' || k === 'KeyN') { doCall(); e.preventDefault(); return; }
     if (k === 'KeyF') { cycleSpeed(); return; }
@@ -230,6 +230,7 @@ function hudUpdate() {
     if (S.dmg) lines.push(`威力 ${Math.round(S.dmg)}${d.splash ? '（まわりも）' : ''}`);
     if (S.dps) lines.push(`毒 毎秒${Math.round(S.dps)}`);
     if (S.slow) lines.push(`遅くする ${Math.round(S.slow * 100)}%`);
+    if (S.yield) lines.push(`露 +${S.yield}（虫が来ているあいだ8秒ごと）`);
     if (S.rate) lines.push(`${(S.rate / 60).toFixed(1)}秒ごと`);
     lines.push(`範囲 ${Math.round(S.range / T * 10) / 10}マス`);
     html = `<div class="ttl">${d.name} <span class="lv">${'★'.repeat(lv)}</span></div><div class="st">${lines.join('<br>')}</div><div class="st dim">追い払った ${selected.kills}</div>`;

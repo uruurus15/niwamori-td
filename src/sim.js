@@ -97,7 +97,7 @@ export function stats(t) {
   const d = TOWERS[t.id], i = t.lv - 1;
   return {
     range: d.range * LV.range[i], rate: d.rate ? Math.round(d.rate * LV.rate[i]) : 0,
-    dmg: d.dmg ? d.dmg * LV.dmg[i] : 0, dps: d.dps ? d.dps * LV.dmg[i] : 0, slow: d.slow ? LV.slow[i] : 0,
+    dmg: d.dmg ? d.dmg * LV.dmg[i] : 0, yield: d.yield ? d.yield[i] : 0, dps: d.dps ? d.dps * LV.dmg[i] : 0, slow: d.slow ? LV.slow[i] : 0,
     splash: d.splash ? d.splash * (1 + 0.1 * i) : 0,
   };
 }
@@ -137,8 +137,14 @@ export function step(s) {
     }
   }
   // 番人
+  const busy = s.enemies.length > 0 || s.spawnQ.length > 0;
   for (const t of s.towers) {
     const d = TOWERS[t.id];
+    if (d.kind === 'farm') { // 露草: 波のあいだだけ露を集める
+      if (t.anim > 0) t.anim--;
+      if (busy && --t.cd <= 0) { t.cd = d.rate; const y = d.yield[t.lv - 1]; s.dew += y; s.farmed = (s.farmed || 0) + y; t.anim = 24; fx(s, 'dew', { x: t.x, y: t.y, n: y }); snd(s, 'dew'); }
+      continue;
+    }
     if (d.kind === 'aura') continue;
     if (t.anim > 0) t.anim--;
     if (t.cd > 0) { t.cd--; continue; }

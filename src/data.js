@@ -9,9 +9,10 @@ export const TOWERS = {
   hive:  { name: 'ハチの巣', desc: 'ハチを飛ばし、まわりごと刺す', cost: 85, range: 58, rate: 64, dmg: 11, splash: 22, air: true, kind: 'splash', color: '#f0b030' },
   scare: { name: 'かかし', desc: 'まわりの虫を遅くする（飛ぶ虫には効かない）', cost: 55, range: 40, slow: 0.42, air: false, kind: 'aura', color: '#c89a5a' },
   mush:  { name: '毒キノコ', desc: '胞子でまわりを毒にする。殻を通す', cost: 90, range: 42, rate: 70, dps: 13, dur: 150, air: false, kind: 'poison', color: '#b060d0' },
+  tsuyu: { name: '露草', desc: '虫が来ているあいだ、露を少しずつ集める。攻撃はしない', cost: 70, range: 0, rate: 480, yield: [7, 11, 16], air: false, kind: 'farm', color: '#5a8ae8' },
   lens:  { name: 'ひまわり', desc: '日の光を集めて遠くを焼く。殻を通す', cost: 150, range: 104, rate: 90, dmg: 70, air: true, kind: 'beam', pierce: true, color: '#ffd84a' },
 };
-export const TOWER_KEYS = ['frog', 'hive', 'scare', 'mush', 'lens'];
+export const TOWER_KEYS = ['frog', 'hive', 'scare', 'mush', 'lens', 'tsuyu'];
 export const LV = { dmg: [1, 1.65, 2.6], range: [1, 1.12, 1.25], rate: [1, 0.88, 0.76], slow: [0.42, 0.52, 0.62] };
 export function upCost(id, lv) { const c = TOWERS[id].cost; return lv === 1 ? Math.round(c * 0.8) : lv === 2 ? Math.round(c * 1.45) : 0; }
 
@@ -70,6 +71,16 @@ export const STAGES = [
     ],
     pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [8, 'beetle']],
     deco: [[5, 7, 'tree'], [20, 6, 'tree'], [24, 11, 'rock'], [1, 10, 'pond']],
+  },
+  {
+    id: 7, name: '夕暮れの収穫祭', sub: '三方から・最後になめくじ親分', dew: 280, waves: 20, hpMul: 1.35, theme: 'dusk', boss: 'slug',
+    paths: [
+      [[-1, 2], [7, 2], [7, 8], [13, 8], [13, 13], [18, 13], [18, 3], [23, 3], [23, 13], [26, 13]],
+      [[-1, 13], [7, 13], [7, 8], [13, 8], [13, 13], [18, 13], [18, 3], [23, 3], [23, 13], [26, 13]],
+      [[11, -1], [11, 4], [7, 4], [7, 8], [13, 8], [13, 13], [18, 13], [18, 3], [23, 3], [23, 13], [26, 13]],
+    ],
+    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [7, 'beetle']],
+    deco: [[2, 6, 'pond'], [15, 15, 'rock'], [25, 1, 'tree'], [24, 14, 'flower'], [3, 10, 'flower'], [10, 11, 'tree']],
   },
 ];
 
