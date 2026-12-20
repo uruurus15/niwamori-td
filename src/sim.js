@@ -281,6 +281,10 @@ function damage(s, e, amt, by, pierce, quiet) {
     s.dew += E.dew;
     if (E.bonusBug) { s.goldGot = (s.goldGot || 0) + 1; fx(s, 'goldGot', { x: e.x, y: e.y, n: E.dew }); snd(s, 'buddy'); }
     fx(s, 'kill', { x: e.x, y: e.y, id: e.id, dew: E.dew }); snd(s, e.boss ? 'bossdie' : 'squish');
+    // まとめて退治: 12フレームのうちに続けて倒すと数える。3・5・8・12匹目で露のおまけ（その数だけ）
+    if (s.f - (s.lastKillF ?? -99) <= 12) s.multiN++; else s.multiN = 1;
+    s.lastKillF = s.f;
+    if ([3, 5, 8, 12].includes(s.multiN)) { s.dew += s.multiN; s.bestMulti = Math.max(s.bestMulti || 0, s.multiN); fx(s, 'multi', { x: e.x, y: e.y, n: s.multiN }); snd(s, 'buddy'); }
     if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
   }
 }
