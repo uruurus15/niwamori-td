@@ -20,7 +20,8 @@ export function createRenderer(canvas) {
   const lctx = light.getContext('2d');
   let bg = null, bgFor = null, frame = 0, th = TH.day;
   const parts = [], lines = [], texts = [];
-  let winT = 0, blooms = []; // 守りきったあとのお祝い（花が咲く・番人が跳ねる・文字）
+  let winT = 0, blooms = [];
+  const pops = new Map(); // uid → { t, kind }: 置いたとき・強くしたときの弾み // 守りきったあとのお祝い（花が咲く・番人が跳ねる・文字）
   let goalShake = 0, shake = 0, rainFlash = 0;
   const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 140 - 60, y: 30 + (i * 67) % 200, w: 70 + (i * 31) % 50, v: 0.12 + i * 0.03 }));
 
@@ -105,8 +106,8 @@ export function createRenderer(canvas) {
       case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
       case 'dew': texts.push({ x: e.x, y: e.y - 10, s: '+' + e.n, t: 0, life: 44, c: '#9fe0ff' }); for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y - 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 26, color: '#bfe8ff', size: 1 }); P({ ring: true, x: e.x, y: e.y - 2, size: 3, grow: 0.6, life: 16, color: 'rgba(160,210,255,0.9)' }); break;
       case 'leak': goalShake = 20; texts.push({ x: e.x, y: e.y - 8, s: '-' + e.n, t: 0, life: 50, c: '#ff7070' }); break;
-      case 'place': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.8, life: 20, color: '#c8b088' }); break;
-      case 'upgrade': for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); if (e.lv >= 3) for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; P({ x: e.x, y: e.y + 2, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 0.7 - 0.3, life: 34, color: i % 2 ? '#ffd040' : '#fff8d0', size: 1.5 }); } break;
+      case 'place': pops.set(e.uid, { t: 0, kind: 'place' }); P({ ring: true, x: e.x, y: e.y + 4, size: 3, grow: 1.2, life: 14, color: 'rgba(255,255,255,0.7)' }); for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.8, life: 20, color: '#c8b088' }); break;
+      case 'upgrade': pops.set(e.uid, { t: 0, kind: 'up' }); for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); if (e.lv >= 3) for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; P({ x: e.x, y: e.y + 2, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 0.7 - 0.3, life: 34, color: i % 2 ? '#ffd040' : '#fff8d0', size: 1.5 }); } break;
       case 'sell': for (let i = 0; i < 10; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 20, color: '#9fe0ff' }); break;
     }
   }
@@ -118,6 +119,7 @@ export function createRenderer(canvas) {
     for (let i = lines.length - 1; i >= 0; i--) if (lines[i].t >= lines[i].life) lines.splice(i, 1);
     for (const x of texts) x.t++;
     if (winT) { winT++; for (const b of blooms) b.t++; }
+    for (const [k, v] of pops) if (++v.t > 24) pops.delete(k);
     for (let i = texts.length - 1; i >= 0; i--) if (texts[i].t >= texts[i].life) texts.splice(i, 1);
     if (goalShake > 0) goalShake--;
     if (shake > 0) shake--;
@@ -189,7 +191,19 @@ export function createRenderer(canvas) {
     const tw = [...s.towers].sort((a, b) => a.y - b.y);
     for (const t of tw) {
       if (winT) { const ph = winT - (t.uid % 7) * 4, jump = ph > 0 && ph < 90 ? Math.abs(Math.sin(ph * 0.16)) * 4 * (1 - ph / 90) : 0; ctx.save(); ctx.translate(0, -jump); drawTower(ctx, t, frame, t === sel); ctx.restore(); }
-      else drawTower(ctx, t, frame, t === sel);
+      else {
+        const pp = pops.get(t.uid);
+        if (pp) {
+          // 置いたとき: 上から落ちてきて、つぶれて、伸びて、落ち着く。強くしたとき: 少し伸び上がる
+          const k = pp.t / 24;
+          let sx = 1, sy = 1, dy = 0;
+          if (pp.kind === 'place') {
+            if (pp.t < 6) { dy = -(1 - pp.t / 6) * 14; sy = 1.15; sx = 0.88; }
+            else { const q = (pp.t - 6) / 18, w = Math.sin(q * Math.PI * 2.2) * (1 - q); sx = 1 + w * 0.28; sy = 1 - w * 0.28; }
+          } else { const w = Math.sin(k * Math.PI * 2) * (1 - k); sx = 1 - w * 0.18; sy = 1 + w * 0.22; }
+          ctx.save(); ctx.translate(t.x, t.y + 8 + dy); ctx.scale(sx, sy); ctx.translate(-t.x, -(t.y + 8)); drawTower(ctx, t, frame, t === sel); ctx.restore();
+        } else drawTower(ctx, t, frame, t === sel);
+      }
     }
     if (s.shishi) { // ししおどし: 水がたまると傾いて、カコン
       const sh = s.shishi, x = Math.round(sh.x), y = Math.round(sh.y), fill = sh.t / SHISHI_T;

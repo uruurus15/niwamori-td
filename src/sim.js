@@ -74,7 +74,7 @@ export function place(s, id, c, r) {
   const before = new Set(s.towers.filter(o => (o.buddy || []).length).map(o => o.uid + ':' + o.buddy.length));
   relink(s);
   for (const o of s.towers) if ((o.buddy || []).length && !before.has(o.uid + ':' + o.buddy.length)) { fx(s, 'buddy', { x: o.x, y: o.y, name: o.buddy[o.buddy.length - 1].name }); snd(s, 'buddy'); }
-  snd(s, 'place'); fx(s, 'place', { x: p.x, y: p.y });
+  snd(s, 'place'); fx(s, 'place', { x: p.x, y: p.y, uid: t.uid });
   return t;
 }
 export function upgrade(s, t) {
@@ -82,7 +82,7 @@ export function upgrade(s, t) {
   const c = upCost(t.id, t.lv);
   if (s.dew < c) { snd(s, 'no'); return false; }
   s.dew -= c; s.spent += c; t.invested += c; t.lv++;
-  snd(s, 'upgrade'); fx(s, 'upgrade', { x: t.x, y: t.y, lv: t.lv });
+  snd(s, 'upgrade'); fx(s, 'upgrade', { x: t.x, y: t.y, lv: t.lv, uid: t.uid });
   return true;
 }
 export function sellValue(t) { return Math.floor(t.invested * 0.7); }
