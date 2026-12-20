@@ -1,0 +1,211 @@
+// sim.js — タワーディフェンスの中身（60Hz 固定・DOM 非依存）
+import { T, COLS, ROWS, OX, OY, TOWERS, LV, ENEMIES, STAGES, makeWaves, waveHp, waveBonus, upCost } from './data.js';
+
+export const LIVES = 20;
+
+function fx(s, t, o = {}) { o.t = t; s.fx.push(o); }
+function snd(s, n) { s.fx.push({ t: 'snd', n }); }
+export const tileCenter = (c, r) => ({ x: OX + c * T + T / 2, y: OY + r * T + T / 2 });
+
+// 折れ線を作る
+function buildPath(pts) {
+  const P = pts.map(([c, r]) => tileCenter(c, r));
+  const seg = []; let total = 0;
+  for (let i = 0; i < P.length - 1; i++) { const len = Math.hypot(P[i + 1].x - P[i].x, P[i + 1].y - P[i].y); seg.push({ a: P[i], b: P[i + 1], d0: total, len }); total += len; }
+  return { pts: P, seg, total };
+}
+export function posAt(path, d) {
+  d = Math.max(0, Math.min(path.total, d));
+  for (const g of path.seg) if (d <= g.d0 + g.len) { const k = g.len ? (d - g.d0) / g.len : 0; return { x: g.a.x + (g.b.x - g.a.x) * k, y: g.a.y + (g.b.y - g.a.y) * k, ang: Math.atan2(g.b.y - g.a.y, g.b.x - g.a.x) }; }
+  const g = path.seg[path.seg.length - 1]; return { x: g.b.x, y: g.b.y, ang: 0 };
+}
+
+export function newGame(stageIdx) {
+  const st = STAGES[stageIdx];
+  const s = {
+    stage: stageIdx, st, f: 0, lives: LIVES, dew: st.dew, waves: makeWaves(st), wave: 0, cd: 60 * 30, firstWait: true,
+    spawnQ: [], enemies: [], towers: [], shots: [], fx: [], over: null, kills: 0, leaks: 0, uid: 1, spent: 0,
+  };
+  s.paths = st.paths.map(buildPath);
+  // マスの状態: 0 空き 1 道 2 飾り 3 番人
+  s.grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
+  for (const pts of st.paths) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [c0, r0] = pts[i], [c1, r1] = pts[i + 1];
+      const dc = Math.sign(c1 - c0), dr = Math.sign(r1 - r0);
+      let c = c0, r = r0;
+      for (;;) { if (c >= 0 && c < COLS && r >= 0 && r < ROWS) s.grid[r][c] = 1; if (c === c1 && r === r1) break; c += dc; r += dr; }
+    }
+  }
+  s.goal = st.paths[0][st.paths[0].length - 1];
+  for (const [c, r, kind] of st.deco) {
+    const big = kind === 'pond' || kind === 'well';
+    for (let y = r; y < r + (big ? 2 : 1); y++) for (let x = c; x < c + (big ? 2 : 1); x++) if (y < ROWS && x < COLS && s.grid[y][x] === 0) s.grid[y][x] = 2;
+  }
+  return s;
+}
+
+// ---------- 操作 ----------
+export function canPlace(s, c, r) { return c >= 0 && r >= 0 && c < COLS && r < ROWS && s.grid[r][c] === 0; }
+export function place(s, id, c, r) {
+  const d = TOWERS[id];
+  if (!canPlace(s, c, r) || s.dew < d.cost || s.over) { snd(s, 'no'); return null; }
+  s.dew -= d.cost; s.spent += d.cost;
+  const p = tileCenter(c, r);
+  const t = { uid: s.uid++, id, c, r, x: p.x, y: p.y, lv: 1, cd: 10, mode: 'first', invested: d.cost, ang: -Math.PI / 2, anim: 0, kills: 0, dmgDone: 0 };
+  s.towers.push(t); s.grid[r][c] = 3;
+  snd(s, 'place'); fx(s, 'place', { x: p.x, y: p.y });
+  return t;
+}
+export function upgrade(s, t) {
+  if (t.lv >= 3) return false;
+  const c = upCost(t.id, t.lv);
+  if (s.dew < c) { snd(s, 'no'); return false; }
+  s.dew -= c; s.spent += c; t.invested += c; t.lv++;
+  snd(s, 'upgrade'); fx(s, 'upgrade', { x: t.x, y: t.y });
+  return true;
+}
+export function sellValue(t) { return Math.floor(t.invested * 0.7); }
+export function sell(s, t) {
+  s.dew += sellValue(t);
+  s.towers = s.towers.filter(o => o !== t); s.grid[t.r][t.c] = 0;
+  snd(s, 'sell'); fx(s, 'sell', { x: t.x, y: t.y });
+}
+export function cycleMode(t) { const m = ['first', 'strong', 'last']; t.mode = m[(m.indexOf(t.mode) + 1) % m.length]; }
+export function callWave(s) {
+  if (s.over || s.wave >= s.waves.length) return 0;
+  const bonus = s.firstWait ? 0 : Math.floor(s.cd / 60);
+  s.dew += bonus;
+  startWave(s);
+  return bonus;
+}
+function startWave(s) {
+  const w = s.wave, groups = s.waves[w], hm = waveHp(s.st, w);
+  let last = 0;
+  for (const g of groups) for (let i = 0; i < g.n; i++) {
+    const t = g.delay + i * g.gap;
+    s.spawnQ.push({ id: g.id, t, path: (g.path + (s.paths.length > 1 ? i % 2 : 0)) % s.paths.length, hm });
+    last = Math.max(last, t);
+  }
+  s.dew += waveBonus(w);
+  s.wave++; s.firstWait = false;
+  s.cd = s.wave < s.waves.length ? last + 60 * 14 : 0;
+  snd(s, w === s.waves.length - 1 && s.st.boss ? 'boss' : 'wave');
+  fx(s, 'wave', { n: s.wave, boss: w === s.waves.length - 1 && !!s.st.boss });
+}
+export function stats(t) {
+  const d = TOWERS[t.id], i = t.lv - 1;
+  return {
+    range: d.range * LV.range[i], rate: d.rate ? Math.round(d.rate * LV.rate[i]) : 0,
+    dmg: d.dmg ? d.dmg * LV.dmg[i] : 0, dps: d.dps ? d.dps * LV.dmg[i] : 0, slow: d.slow ? LV.slow[i] : 0,
+    splash: d.splash ? d.splash * (1 + 0.1 * i) : 0,
+  };
+}
+
+// ---------- 毎フレーム ----------
+export function step(s) {
+  s.fx = [];
+  if (s.over) return;
+  s.f++;
+  // 波
+  if (s.wave < s.waves.length) { if (--s.cd <= 0) startWave(s); }
+  for (const q of s.spawnQ) q.t--;
+  const ready = s.spawnQ.filter(q => q.t <= 0);
+  if (ready.length) { s.spawnQ = s.spawnQ.filter(q => q.t > 0); for (const q of ready) spawn(s, q.id, q.path, 0, q.hm); }
+  // 虫
+  for (const e of s.enemies) { e.slowNow = 0; }
+  for (const t of s.towers) if (TOWERS[t.id].kind === 'aura') {
+    const S = stats(t);
+    let any = false;
+    for (const e of s.enemies) if (!e.fly && !e.dead && Math.hypot(e.x - t.x, e.y - t.y) < S.range + e.r) { e.slowNow = Math.max(e.slowNow, e.boss ? S.slow * 0.5 : S.slow); any = true; }
+    t.anim = any ? (t.anim + 1) % 120 : t.anim;
+  }
+  for (const e of s.enemies) {
+    if (e.dead) continue;
+    if (e.poison > 0) { e.poison--; damage(s, e, e.pdps / 60, e.poisonBy, true, true); if (e.dead) continue; }
+    e.d += e.spd * (1 - e.slowNow);
+    const p = posAt(s.paths[e.path], e.d); e.x = p.x; e.y = p.y; e.ang = p.ang;
+    if (e.flash > 0) e.flash--;
+    if (e.d >= s.paths[e.path].total) {
+      e.dead = true; e.leaked = true;
+      const L = ENEMIES[e.id].leak || 1;
+      s.lives = Math.max(0, s.lives - L); s.leaks += L;
+      snd(s, 'leak'); fx(s, 'leak', { x: e.x, y: e.y, n: L });
+      if (s.lives <= 0) { s.over = 'lose'; snd(s, 'lose'); }
+    }
+  }
+  // 番人
+  for (const t of s.towers) {
+    const d = TOWERS[t.id];
+    if (d.kind === 'aura') continue;
+    if (t.anim > 0) t.anim--;
+    if (t.cd > 0) { t.cd--; continue; }
+    const S = stats(t);
+    const tg = target(s, t, S.range, d.air);
+    if (!tg) continue;
+    t.ang = Math.atan2(tg.y - t.y, tg.x - t.x);
+    t.cd = S.rate; t.anim = 12;
+    if (d.kind === 'single') { damage(s, tg, S.dmg, t); fx(s, 'tongue', { x: t.x, y: t.y, x2: tg.x, y2: tg.y }); snd(s, 'tongue'); }
+    else if (d.kind === 'beam') { damage(s, tg, S.dmg, t, true); fx(s, 'beam', { x: t.x, y: t.y - 4, x2: tg.x, y2: tg.y, lv: t.lv }); snd(s, 'beam'); }
+    else if (d.kind === 'splash') { s.shots.push({ x: t.x, y: t.y - 4, tx: tg.x, ty: tg.y, tgt: tg, dmg: S.dmg, splash: S.splash, from: t, sp: 2.8 }); snd(s, 'buzz'); }
+    else if (d.kind === 'poison') {
+      let n = 0;
+      for (const e of s.enemies) if (!e.dead && !e.fly && Math.hypot(e.x - t.x, e.y - t.y) < S.range + e.r) { e.poison = d.dur; e.pdps = Math.max(e.pdps, S.dps); e.poisonBy = t; n++; }
+      fx(s, 'spore', { x: t.x, y: t.y, r: S.range }); snd(s, 'spore');
+    }
+  }
+  // ハチ
+  for (const q of s.shots) {
+    if (q.tgt && !q.tgt.dead) { q.tx = q.tgt.x; q.ty = q.tgt.y; }
+    const dx = q.tx - q.x, dy = q.ty - q.y, dd = Math.hypot(dx, dy);
+    if (dd <= q.sp) {
+      q.dead = true;
+      for (const e of s.enemies) if (!e.dead && Math.hypot(e.x - q.tx, e.y - q.ty) < q.splash + e.r) damage(s, e, q.dmg, q.from);
+      fx(s, 'sting', { x: q.tx, y: q.ty, r: q.splash }); snd(s, 'sting');
+    } else { q.x += dx / dd * q.sp; q.y += dy / dd * q.sp; }
+  }
+  s.shots = s.shots.filter(q => !q.dead);
+  s.enemies = s.enemies.filter(e => !e.dead);
+  // 勝ち
+  if (!s.over && s.wave >= s.waves.length && !s.spawnQ.length && !s.enemies.length) { s.over = 'win'; snd(s, 'win'); }
+}
+
+function target(s, t, range, air) {
+  let best = null, bv = -Infinity;
+  for (const e of s.enemies) {
+    if (e.dead || (e.fly && !air)) continue;
+    if (Math.hypot(e.x - t.x, e.y - t.y) > range + e.r) continue;
+    const v = t.mode === 'first' ? e.d : t.mode === 'last' ? -e.d : e.hp;
+    if (v > bv) { bv = v; best = e; }
+  }
+  return best;
+}
+
+function spawn(s, id, path, d, hm) {
+  const E = ENEMIES[id];
+  const hp = Math.round(E.hp * hm);
+  const p = posAt(s.paths[path], d);
+  const e = { uid: s.uid++, id, path, d, x: p.x, y: p.y, ang: p.ang, hp, maxHp: hp, spd: E.spd, armor: E.armor || 0, fly: !!E.fly, boss: !!E.boss, r: E.r, poison: 0, pdps: 0, slowNow: 0, flash: 0, hm, wob: (s.uid * 37) % 100 };
+  s.enemies.push(e);
+  if (E.boss) fx(s, 'bossIn', { id });
+  return e;
+}
+
+function damage(s, e, amt, by, pierce, quiet) {
+  if (e.dead) return;
+  const d = pierce ? amt : Math.max(1, amt - e.armor);
+  e.hp -= d;
+  if (by) by.dmgDone += d;
+  if (!quiet) e.flash = 4;
+  if (e.hp <= 0) {
+    e.dead = true; s.kills++;
+    if (by) by.kills++;
+    const E = ENEMIES[e.id];
+    s.dew += E.dew;
+    fx(s, 'kill', { x: e.x, y: e.y, id: e.id, dew: E.dew }); snd(s, e.boss ? 'bossdie' : 'squish');
+    if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
+  }
+}
+
+export function stars(s) { return s.over !== 'win' ? 0 : s.lives >= 18 ? 3 : s.lives >= 10 ? 2 : 1; }
+export { STAGES };

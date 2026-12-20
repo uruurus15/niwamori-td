@@ -1,0 +1,280 @@
+// main.js — 画面・操作・ループ・保存
+import { T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, ENEMIES, STAGES, upCost } from './data.js';
+import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, canPlace, stats, stars, LIVES } from './sim.js';
+import { createRenderer, drawTower } from './render.js';
+import * as audio from './audio.js';
+import { VERSION } from './version.js';
+
+const $ = id => document.getElementById(id);
+const wrap = $('wrap'), canvas = $('game');
+const R = createRenderer(canvas);
+
+let s = null, mode = 'title', acc = 0, lastT = 0, speed = 1, shownAt = 0;
+let build = null, selected = null, hover = null, finished = false;
+let save = loadSave();
+const MODE_NAME = { first: '先頭', strong: '体力の多い虫', last: '最後尾' };
+
+function loadSave() { try { return Object.assign({ stars: {} }, JSON.parse(localStorage.getItem('niwamori.save') || '{}')); } catch (e) { return { stars: {} }; } }
+function writeSave() { try { localStorage.setItem('niwamori.save', JSON.stringify(save)); } catch (e) { /* 無視 */ } }
+
+// ---------- 画面の大きさ ----------
+function fit() {
+  const sc = Math.min(window.innerWidth / VW, window.innerHeight / VH);
+  const k = sc >= 2 ? Math.floor(sc * 4) / 4 : sc;
+  wrap.style.width = Math.floor(VW * k) + 'px'; wrap.style.height = Math.floor(VH * k) + 'px';
+  wrap.style.setProperty('--k', k);
+}
+window.addEventListener('resize', fit); fit();
+
+// ---------- 画面の切り替え ----------
+const screens = ['title', 'howto', 'pause', 'result'];
+function show(name) {
+  if (name !== mode) shownAt = performance.now();
+  mode = name;
+  for (const n of screens) $('scr-' + n).classList.toggle('on', n === name);
+  $('ui').classList.toggle('on', name === 'play' || name === 'pause');
+  const first = document.querySelector('#scr-' + name + ' button:not([disabled])');
+  if (first) first.focus({ preventScroll: true });
+}
+function click(id, fn) { $(id).addEventListener('click', () => { if (performance.now() - shownAt < 400) return; audio.unlock(); audio.play('click'); fn(); }); }
+
+click('b-howto', () => show('howto'));
+click('b-how-back', () => show('title'));
+click('b-resume', () => show('play'));
+click('b-retry', () => startStage(s.stage));
+click('b-quit', () => { renderStages(); show('title'); });
+click('b-pause', () => { if (mode === 'play') show('pause'); });
+click('b-res-next', () => { if (s.stage + 1 < STAGES.length) startStage(s.stage + 1); });
+click('b-res-retry', () => startStage(s.stage));
+click('b-res-title', () => { renderStages(); show('title'); });
+for (const id of ['b-sound', 'b-sound2']) click(id, () => { audio.setOn(!audio.isOn()); soundLabel(); });
+function soundLabel() { for (const id of ['b-sound', 'b-sound2']) $(id).textContent = '音：' + (audio.isOn() ? 'あり' : 'なし'); }
+soundLabel();
+$('ver').textContent = 'v' + VERSION;
+
+function unlocked(i) { return i === 0 || (save.stars[STAGES[i - 1].id] || 0) > 0; }
+function starStr(n) { return '★'.repeat(n) + '<span class="off">' + '★'.repeat(3 - n) + '</span>'; }
+function renderStages() {
+  const box = $('stages'); box.innerHTML = '';
+  STAGES.forEach((st, i) => {
+    const b = document.createElement('button'); b.className = 'stage ' + st.theme;
+    const ok = unlocked(i), n = save.stars[st.id] || 0;
+    b.innerHTML = `<span class="no">${st.id}</span><span class="nm">${st.name}</span><span class="sb">${ok ? st.sub + '・' + st.waves + '波' : 'ひとつ前をクリアすると開く'}</span><span class="st">${starStr(n)}</span>`;
+    if (!ok) { b.classList.add('locked'); b.disabled = true; }
+    b.addEventListener('click', () => { if (performance.now() - shownAt < 400) return; audio.unlock(); audio.play('click'); startStage(i); });
+    box.appendChild(b);
+  });
+  const tot = Object.values(save.stars).reduce((a, b) => a + b, 0);
+  $('title-info').textContent = tot ? `集めた星 ${tot} / ${STAGES.length * 3}` : '';
+}
+
+// ---------- 番人のボタン ----------
+const towerBtns = {};
+function buildSide() {
+  const box = $('tbtns'); box.innerHTML = '';
+  TOWER_KEYS.forEach((id, i) => {
+    const d = TOWERS[id];
+    const b = document.createElement('button'); b.className = 'tb';
+    const cv = document.createElement('canvas'); cv.width = 20; cv.height = 20;
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    drawTower(g, { id, x: 10, y: 10, lv: 1, ang: -1.57, anim: 0 }, 0);
+    b.appendChild(cv);
+    b.insertAdjacentHTML('beforeend', `<span class="nm">${d.name}</span><span class="cost"><i class="drop"></i>${d.cost}</span><span class="key">${i + 1}</span>`);
+    b.addEventListener('click', () => { audio.unlock(); toggleBuild(id); });
+    b.addEventListener('mouseenter', () => { infoHover = id; });
+    b.addEventListener('mouseleave', () => { infoHover = null; });
+    box.appendChild(b); towerBtns[id] = b;
+  });
+}
+let infoHover = null;
+buildSide();
+
+function toggleBuild(id) {
+  if (!s || s.over) return;
+  if (build === id) { build = null; audio.play('click'); return; }
+  if (s.dew < TOWERS[id].cost) { audio.play('no'); toast('露が足りない'); return; }
+  build = id; selected = null; audio.play('click');
+}
+
+// ---------- ステージ ----------
+function startStage(i) {
+  audio.unlock();
+  s = newGame(i);
+  build = null; selected = null; finished = false; acc = 0; speed = 1;
+  R.resetBg();
+  $('stage-name').textContent = `${STAGES[i].id}. ${STAGES[i].name}`;
+  show('play');
+  banner(`${STAGES[i].id}. ${STAGES[i].name}`, '番人を置いて、「はじめる」で虫がやって来ます');
+}
+
+function endStage() {
+  finished = true;
+  const win = s.over === 'win', n = stars(s), st = s.st;
+  let rec = false;
+  if (win && n > (save.stars[st.id] || 0)) { save.stars[st.id] = n; rec = true; writeSave(); }
+  const next = s.stage + 1 < STAGES.length;
+  $('res-body').innerHTML = `
+    <div class="rtitle">${win ? '菜園を守りきった！' : '菜園が食べられてしまった…'}</div>
+    ${win ? `<div class="bigstars">${starStr(n)}</div>` : `<div class="sub">波 ${s.wave} / ${s.waves.length} まで</div>`}
+    <table>
+      <tr><th>残った命</th><td>${s.lives} / ${LIVES}</td></tr>
+      <tr><th>追い払った虫</th><td>${s.kills}</td></tr>
+      <tr><th>置いた番人</th><td>${s.towers.length}</td></tr>
+    </table>
+    ${win ? `<div class="hint2">星3つ：命を18以上のこす　星2つ：10以上</div>` : '<div class="hint2">道の曲がり角のそばに置くと、長く狙えます</div>'}
+    ${rec ? '<div class="newrec">星の記録を更新！</div>' : ''}`;
+  $('b-res-next').style.display = win && next ? '' : 'none';
+  setTimeout(() => { if (finished && mode === 'play') show('result'); }, win ? 1500 : 1000);
+}
+
+// ---------- マウス ----------
+function toInternal(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * VW, y: (e.clientY - r.top) / r.height * VH }; }
+function tileAt(p) {
+  const c = Math.floor((p.x - OX) / T), r = Math.floor((p.y - OY) / T);
+  if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return null;
+  return { c, r };
+}
+canvas.addEventListener('mousemove', e => {
+  if (!s) return;
+  const t = tileAt(toInternal(e));
+  hover = t ? { ...t, ok: canPlace(s, t.c, t.r) && (!build || s.dew >= TOWERS[build].cost) } : null;
+});
+canvas.addEventListener('mouseleave', () => { hover = null; });
+canvas.addEventListener('contextmenu', e => { e.preventDefault(); build = null; selected = null; });
+canvas.addEventListener('mousedown', e => {
+  if (mode !== 'play' || !s || e.button !== 0) return;
+  audio.unlock();
+  const t = tileAt(toInternal(e)); if (!t) return;
+  const tw = s.towers.find(o => o.c === t.c && o.r === t.r);
+  if (build) {
+    if (tw) { selected = tw; build = null; return; }
+    const ok = place(s, build, t.c, t.r);
+    flushFx();
+    if (ok && (s.dew < TOWERS[build].cost) && !e.shiftKey) build = null;
+    return;
+  }
+  selected = tw || null;
+});
+
+// ---------- キー ----------
+window.addEventListener('keydown', e => {
+  audio.unlock();
+  if (mode === 'play' && s) {
+    const k = e.code;
+    if (/^Digit[1-5]$/.test(k)) { toggleBuild(TOWER_KEYS[+k.slice(5) - 1]); e.preventDefault(); return; }
+    if (k === 'Escape') { if (build || selected) { build = null; selected = null; } else show('pause'); e.preventDefault(); return; }
+    if (k === 'Space' || k === 'KeyN') { doCall(); e.preventDefault(); return; }
+    if (k === 'KeyF') { cycleSpeed(); return; }
+    if (k === 'KeyP') { show('pause'); return; }
+    if (selected) {
+      if (k === 'KeyU') { upgrade(s, selected); flushFx(); }
+      if (k === 'KeyS' || k === 'Delete') { sell(s, selected); flushFx(); selected = null; }
+      if (k === 'KeyT') { cycleMode(selected); audio.play('click'); }
+    }
+    return;
+  }
+  if (e.code === 'Escape') { if (mode === 'pause') show('play'); else if (mode === 'howto') show('title'); }
+});
+
+$('b-wave').addEventListener('click', () => { audio.unlock(); doCall(); });
+$('b-speed').addEventListener('click', () => { audio.unlock(); cycleSpeed(); });
+$('b-up').addEventListener('click', () => { if (selected) { upgrade(s, selected); flushFx(); } });
+$('b-sell').addEventListener('click', () => { if (selected) { sell(s, selected); flushFx(); selected = null; } });
+$('b-mode').addEventListener('click', () => { if (selected) { cycleMode(selected); audio.play('click'); } });
+function doCall() {
+  if (!s || s.over || s.wave >= s.waves.length) return;
+  const b = callWave(s); flushFx();
+  if (b > 0) toast(`早めに呼んだので 露 +${b}`);
+}
+function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; audio.play('click'); }
+
+// ---------- 演出 ----------
+let msgT = 0;
+function toast(t) { const m = $('msg'); m.textContent = t; m.classList.add('on'); msgT = 120; }
+function banner(big, small) {
+  const b = $('banner'); b.innerHTML = `<b>${big}</b><small>${small}</small>`;
+  b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+}
+function flushFx() { for (const e of s.fx) handleFx(e); s.fx = []; }
+function handleFx(e) {
+  if (e.t === 'snd') { audio.play(e.n); return; }
+  if (e.t === 'wave') { if (e.boss) banner('親分がやって来た！', `最後の波`); else if (e.n === s.waves.length) banner(`最後の波`, 'これをしのげば守りきれる'); return; }
+  if (e.t === 'bossIn') { toast(`${ENEMIES[e.id].name}が来た！`); return; }
+  R.onFx(s, e);
+}
+
+let lastHud = '';
+function hudUpdate() {
+  $('dew').textContent = s.dew;
+  $('lives').textContent = s.lives;
+  $('wavec').textContent = `${Math.min(s.wave, s.waves.length)} / ${s.waves.length}`;
+  const wb = $('b-wave');
+  if (s.wave >= s.waves.length) { wb.disabled = true; wb.textContent = '最後の波'; }
+  else if (s.firstWait) { wb.disabled = false; wb.innerHTML = 'はじめる <small>Space</small>'; wb.classList.add('pulse'); }
+  else { wb.disabled = false; wb.classList.remove('pulse'); wb.innerHTML = `次の波 ${Math.ceil(s.cd / 60)}秒 <small>+${Math.floor(s.cd / 60)}</small>`; }
+  $('b-speed').textContent = '×' + speed;
+  for (const id of TOWER_KEYS) { towerBtns[id].classList.toggle('poor', s.dew < TOWERS[id].cost); towerBtns[id].classList.toggle('on', build === id); }
+  // 説明・選んだ番人
+  const box = $('info');
+  let html = '';
+  if (selected && s.towers.includes(selected)) {
+    const d = TOWERS[selected.id], S = stats(selected), lv = selected.lv;
+    const lines = [];
+    if (S.dmg) lines.push(`威力 ${Math.round(S.dmg)}${d.splash ? '（まわりも）' : ''}`);
+    if (S.dps) lines.push(`毒 毎秒${Math.round(S.dps)}`);
+    if (S.slow) lines.push(`遅くする ${Math.round(S.slow * 100)}%`);
+    if (S.rate) lines.push(`${(S.rate / 60).toFixed(1)}秒ごと`);
+    lines.push(`範囲 ${Math.round(S.range / T * 10) / 10}マス`);
+    html = `<div class="ttl">${d.name} <span class="lv">${'★'.repeat(lv)}</span></div><div class="st">${lines.join('<br>')}</div><div class="st dim">追い払った ${selected.kills}</div>`;
+    $('sel-btns').classList.add('on');
+    const uc = lv < 3 ? upCost(selected.id, lv) : 0;
+    $('b-up').innerHTML = lv < 3 ? `強化 <i class="drop"></i>${uc} <small>U</small>` : '最大';
+    $('b-up').disabled = lv >= 3 || s.dew < uc;
+    $('b-sell').innerHTML = `売る +${sellValue(selected)} <small>S</small>`;
+    $('b-mode').style.display = d.kind === 'aura' || d.kind === 'poison' ? 'none' : '';
+    $('b-mode').innerHTML = `狙い：${MODE_NAME[selected.mode]} <small>T</small>`;
+  } else {
+    selected = null;
+    $('sel-btns').classList.remove('on');
+    const id = infoHover || build;
+    if (id) { const d = TOWERS[id]; html = `<div class="ttl">${d.name} <span class="cost"><i class="drop"></i>${d.cost}</span></div><div class="st">${d.desc}</div><div class="st dim">範囲 ${Math.round(d.range / T * 10) / 10}マス${d.air ? '・飛ぶ虫も' : ''}</div>`; }
+    else html = `<div class="st dim">番人をえらんで、道のわきの草地に置こう。<br>置いた番人をクリックすると強化できます。</div>`;
+  }
+  if (html !== lastHud) { box.innerHTML = html; lastHud = html; }
+}
+
+// ---------- ループ ----------
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (t - lastT) / 1000 || 0); lastT = t;
+  if (mode === 'play' && s) {
+    acc += dt;
+    while (acc >= 1 / 60) {
+      acc -= 1 / 60;
+      for (let i = 0; i < speed && !s.over; i++) { step(s); flushFx(); }
+      R.tick(s);
+    }
+    if (s.over && !finished) endStage();
+    if (hover) hover.ok = canPlace(s, hover.c, hover.r) && (!build || s.dew >= TOWERS[build].cost);
+    R.draw(s, { build, hover, selected });
+    hudUpdate();
+  } else if (s && (mode === 'pause' || mode === 'result')) {
+    R.draw(s, {});
+  } else {
+    if (!titleGame) titleGame = demoGame();
+    R.tick(titleGame); R.draw(titleGame, {});
+  }
+  if (msgT > 0 && --msgT === 0) $('msg').classList.remove('on');
+}
+let titleGame = null;
+function demoGame() {
+  const g = newGame(1);
+  place(g, 'frog', 5, 5); place(g, 'hive', 9, 11); place(g, 'lens', 15, 7); place(g, 'mush', 20, 11); place(g, 'scare', 12, 3);
+  g.fx = [];
+  return g;
+}
+
+renderStages();
+show('title');
+window.__nw = { get s() { return s; }, startStage, show, save: () => save, version: VERSION, step, place, upgrade, callWave, flushFx: () => flushFx() };
+requestAnimationFrame(frame);

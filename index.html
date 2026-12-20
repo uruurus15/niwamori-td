@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>にわもり</title>
+<meta name="description" content="雨上がりの菜園に押し寄せる虫たちを、カエルやハチの巣で守るタワーディフェンス。ブラウザで遊べます。">
+<link rel="stylesheet" href="style.css?v=2026.12.20a">
+<script type="importmap">{"imports":{"./src/audio.js":"./src/audio.js?v=2026.12.20a","./src/data.js":"./src/data.js?v=2026.12.20a","./src/main.js":"./src/main.js?v=2026.12.20a","./src/render.js":"./src/render.js?v=2026.12.20a","./src/sim.js":"./src/sim.js?v=2026.12.20a","./src/version.js":"./src/version.js?v=2026.12.20a"}}</script>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="480" height="270"></canvas>
+
+  <div id="ui">
+    <div id="top">
+      <span id="stage-name"></span>
+      <span class="stat"><i class="drop"></i><b id="dew">0</b></span>
+      <span class="stat heart">♥<b id="lives">20</b></span>
+      <span class="stat">波 <b id="wavec">0</b></span>
+      <span class="grow"></span>
+      <button id="b-wave">はじめる</button>
+      <button id="b-speed" title="速さ (F)">×1</button>
+      <button id="b-pause" title="ポーズ (Esc)">Ⅱ</button>
+    </div>
+    <div id="side">
+      <div id="tbtns"></div>
+      <div id="info"></div>
+      <div id="sel-btns">
+        <button id="b-up">強化</button>
+        <button id="b-mode">狙い</button>
+        <button id="b-sell">売る</button>
+      </div>
+    </div>
+    <div id="msg"></div>
+  </div>
+  <div id="banner"></div>
+
+  <div id="scr-title" class="scr">
+    <div class="logo"><small>Niwamori</small>にわもり</div>
+    <p class="lead">雨上がりの菜園に、虫たちがやって来る。番人を置いて、野菜を守ろう。</p>
+    <div id="stages"></div>
+    <div class="menu row">
+      <button id="b-howto">あそびかた</button>
+      <button id="b-sound">音：あり</button>
+    </div>
+    <div id="title-info"></div>
+    <div id="ver"></div>
+  </div>
+
+  <div id="scr-howto" class="scr dim">
+    <h2>あそびかた</h2>
+    <p class="tips">虫は土の道を通って、奥の菜園をめざします。菜園までたどり着かれると命が減り、0 になると負けです。<br>
+    右の番人をえらび（1〜5）、道のわきの草地をクリックして置きます。虫を追い払うと露がもらえます。</p>
+    <table class="keys">
+      <tr><th>カエル</th><td>安くて速い。飛ぶ虫にも届く</td></tr>
+      <tr><th>ハチの巣</th><td>まわりごと刺す。群れに強い</td></tr>
+      <tr><th>かかし</th><td>まわりの虫を遅くする。攻撃はしない</td></tr>
+      <tr><th>毒キノコ</th><td>まわりを毒にする。カタツムリやカブトムシの殻を通す</td></tr>
+      <tr><th>ひまわり</th><td>遠くまで届く強い光。殻を通す</td></tr>
+    </table>
+    <p class="tips">置いた番人をクリック → 強化（U）・売る（S）・狙い（T）。　右クリックで取り消し。<br>
+    Space で次の波を早めに呼ぶと、残り秒数ぶんの露がもらえます。F で速さ（×1・×2・×3）。</p>
+    <div class="menu row"><button id="b-how-back">もどる</button></div>
+  </div>
+
+  <div id="scr-pause" class="scr dim">
+    <h2>ポーズ</h2>
+    <div class="menu">
+      <button id="b-resume">つづける</button>
+      <button id="b-sound2">音：あり</button>
+      <button id="b-retry">最初からやりなおす</button>
+      <button id="b-quit">ステージ選択へ</button>
+    </div>
+  </div>
+
+  <div id="scr-result" class="scr dim">
+    <div id="res-body"></div>
+    <div class="menu row">
+      <button id="b-res-next">次のステージへ</button>
+      <button id="b-res-retry">もう一度</button>
+      <button id="b-res-title">ステージ選択</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js?v=2026.12.20a"></script>
+</body>
+</html>

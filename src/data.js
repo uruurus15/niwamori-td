@@ -1,0 +1,99 @@
+// data.js — 番人（塔）・虫（敵）・ステージの数値
+
+export const T = 16, COLS = 26, ROWS = 16, OX = 0, OY = 14;
+export const VW = 480, VH = 270;
+
+// 番人
+export const TOWERS = {
+  frog:  { name: 'カエル', desc: '舌でひとつずつ狙う。飛ぶ虫にも届く', cost: 50, range: 50, rate: 34, dmg: 8, air: true, kind: 'single', color: '#6ab04c' },
+  hive:  { name: 'ハチの巣', desc: 'ハチを飛ばし、まわりごと刺す', cost: 85, range: 58, rate: 64, dmg: 11, splash: 22, air: true, kind: 'splash', color: '#f0b030' },
+  scare: { name: 'かかし', desc: 'まわりの虫を遅くする（飛ぶ虫には効かない）', cost: 55, range: 40, slow: 0.42, air: false, kind: 'aura', color: '#c89a5a' },
+  mush:  { name: '毒キノコ', desc: '胞子でまわりを毒にする。殻を通す', cost: 90, range: 42, rate: 70, dps: 13, dur: 150, air: false, kind: 'poison', color: '#b060d0' },
+  lens:  { name: 'ひまわり', desc: '日の光を集めて遠くを焼く。殻を通す', cost: 150, range: 104, rate: 90, dmg: 70, air: true, kind: 'beam', pierce: true, color: '#ffd84a' },
+};
+export const TOWER_KEYS = ['frog', 'hive', 'scare', 'mush', 'lens'];
+export const LV = { dmg: [1, 1.65, 2.6], range: [1, 1.12, 1.25], rate: [1, 0.88, 0.76], slow: [0.42, 0.52, 0.62] };
+export function upCost(id, lv) { const c = TOWERS[id].cost; return lv === 1 ? Math.round(c * 0.8) : lv === 2 ? Math.round(c * 1.45) : 0; }
+
+// 虫
+export const ENEMIES = {
+  aphid:  { name: 'アブラムシ', hp: 14, spd: 0.55, dew: 3, r: 4 },
+  ant:    { name: 'アリ', hp: 17, spd: 0.92, dew: 3, r: 4 },
+  snail:  { name: 'カタツムリ', hp: 48, spd: 0.32, armor: 3, dew: 6, r: 6 },
+  cater:  { name: 'イモムシ', hp: 52, spd: 0.42, dew: 5, r: 6, split: 'aphid' },
+  moth:   { name: 'ガ', hp: 24, spd: 0.72, fly: true, dew: 5, r: 5 },
+  beetle: { name: 'カブトムシ', hp: 190, spd: 0.3, armor: 7, dew: 14, r: 7 },
+  slug:   { name: 'なめくじ親分', hp: 1150, spd: 0.21, armor: 4, dew: 120, r: 10, boss: true, leak: 10 },
+  crow:   { name: 'カラス', hp: 1250, spd: 0.31, fly: true, dew: 120, r: 10, boss: true, leak: 10 },
+};
+
+// ステージ。path はマス座標の折れ線（-1 や 26 は画面の外）。最後の点が菜園
+export const STAGES = [
+  {
+    id: 1, name: 'はじまりの畝', sub: '一本道', dew: 170, waves: 12, hpMul: 0.8, theme: 'day',
+    paths: [[[-1, 3], [6, 3], [6, 11], [13, 11], [13, 4], [20, 4], [20, 12], [24, 12]]],
+    pool: [[0, 'aphid'], [2, 'ant'], [4, 'snail'], [7, 'cater']],
+    deco: [[2, 8, 'rock'], [10, 7, 'pond'], [17, 1, 'tree'], [23, 6, 'tree'], [3, 14, 'flower'], [16, 14, 'flower']],
+  },
+  {
+    id: 2, name: '井戸のまわり', sub: 'うずまき', dew: 180, waves: 14, hpMul: 1.1, theme: 'day',
+    paths: [[[3, -1], [3, 13], [22, 13], [22, 2], [7, 2], [7, 10], [18, 10], [18, 5], [11, 5], [11, 7]]],
+    pool: [[0, 'aphid'], [1, 'ant'], [3, 'moth'], [5, 'snail'], [8, 'cater'], [11, 'beetle']],
+    deco: [[14, 7, 'well'], [0, 2, 'tree'], [25, 8, 'tree'], [9, 15, 'flower'], [24, 14, 'rock']],
+  },
+  {
+    id: 3, name: '二手の小道', sub: '入口がふたつ', dew: 200, waves: 15, hpMul: 1.2, theme: 'day',
+    paths: [
+      [[-1, 3], [8, 3], [8, 8], [14, 8], [14, 3], [20, 3], [20, 12], [24, 12]],
+      [[-1, 13], [8, 13], [8, 8], [14, 8], [14, 3], [20, 3], [20, 12], [24, 12]],
+    ],
+    pool: [[0, 'aphid'], [1, 'ant'], [3, 'snail'], [5, 'moth'], [7, 'cater'], [10, 'beetle']],
+    deco: [[3, 8, 'pond'], [11, 13, 'rock'], [17, 7, 'tree'], [24, 2, 'tree'], [12, 0, 'flower']],
+  },
+  {
+    id: 4, name: 'ぬかるみ畑', sub: 'つづら折り・親分が来る', dew: 220, waves: 16, hpMul: 1.2, theme: 'rain', boss: 'slug',
+    paths: [[[-1, 1], [23, 1], [23, 4], [2, 4], [2, 7], [23, 7], [23, 10], [2, 10], [2, 13], [24, 13]]],
+    pool: [[0, 'aphid'], [1, 'snail'], [2, 'ant'], [4, 'cater'], [6, 'moth'], [9, 'beetle']],
+    deco: [[25, 6, 'rock'], [0, 9, 'pond'], [25, 15, 'flower']],
+  },
+  {
+    id: 5, name: '夜の温室', sub: '飛ぶ虫が多い', dew: 230, waves: 16, hpMul: 1.45, theme: 'night', flyBias: true,
+    paths: [[[13, -1], [13, 4], [4, 4], [4, 12], [22, 12], [22, 4], [17, 4], [17, 8], [9, 8]]],
+    pool: [[0, 'moth'], [1, 'aphid'], [3, 'ant'], [5, 'snail'], [7, 'cater'], [10, 'beetle']],
+    deco: [[1, 1, 'pot'], [24, 1, 'pot'], [1, 14, 'pot'], [24, 14, 'pot'], [11, 1, 'pot']],
+  },
+  {
+    id: 6, name: '嵐の前', sub: '左右から・最後にカラス', dew: 260, waves: 18, hpMul: 1.5, theme: 'storm', boss: 'crow',
+    paths: [
+      [[-1, 2], [10, 2], [10, 7], [12, 7], [12, 11], [20, 11], [20, 14], [3, 14]],
+      [[26, 2], [15, 2], [15, 7], [12, 7], [12, 11], [20, 11], [20, 14], [3, 14]],
+    ],
+    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [8, 'beetle']],
+    deco: [[5, 7, 'tree'], [20, 6, 'tree'], [24, 11, 'rock'], [1, 10, 'pond']],
+  },
+];
+
+// 波を組み立てる（決まった手順なので毎回同じ）。H は波全体の体力の目安
+export function makeWaves(st) {
+  const waves = [];
+  for (let w = 0; w < st.waves; w++) {
+    const avail = st.pool.filter(([from]) => from <= w).map(([, id]) => id);
+    const H = 70 * (1 + 0.42 * w + 0.045 * w * w) * st.hpMul;
+    const hs = 1 + 0.05 * w; // 数を決めるとき用（実際の体力は waveHp）
+    const kinds = [avail[avail.length - 1], avail[(w * 3 + 1) % avail.length], avail[(w * 5 + 2) % avail.length]];
+    if (st.flyBias && w % 2 === 1) kinds[1] = 'moth';
+    const share = [0.45, 0.33, 0.22];
+    const groups = [];
+    kinds.forEach((id, k) => {
+      const E = ENEMIES[id];
+      const n = Math.max(2, Math.min(28, Math.round(share[k] * H / (E.hp * hs))));
+      const gap = Math.round(Math.max(14, Math.min(46, 13 / E.spd)));
+      groups.push({ id, n, gap, delay: k * 150, path: k % st.paths.length });
+    });
+    if (st.boss && w === st.waves - 1) groups.push({ id: st.boss, n: 1, gap: 0, delay: 300, path: 0 });
+    waves.push(groups);
+  }
+  return waves;
+}
+export function waveHp(st, w) { return (1 + 0.05 * w) * (1 + 0.035 * w) * (globalThis.__DIFF || 3); }
+export function waveBonus(w) { return 12 + 3 * w; }
