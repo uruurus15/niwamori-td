@@ -88,6 +88,7 @@ export function createRenderer(canvas) {
       case 'rain': rainFlash = 40; for (let i = 0; i < 160; i++) P({ x: Math.random() * 416, y: OY - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(190,215,255,0.7)', size: 1, rain: true }); for (let i = 0; i < 30; i++) P({ ring: true, x: Math.random() * 416, y: OY + Math.random() * 256, size: 1, grow: 0.35, life: 30 + Math.random() * 30, color: 'rgba(220,235,255,0.7)' }); break;
       case 'goldGot': texts.push({ x: e.x, y: e.y - 14, s: '金のチョウ！ +' + e.n, t: 0, life: 90, c: '#ffe070', big: true }); for (let i = 0; i < 14; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 34, color: '#ffd040', size: 1.5 }); break;
       case 'goldAway': texts.push({ x: e.x - 20, y: e.y - 10, s: 'チョウが逃げた', t: 0, life: 60, c: '#e8d8a0' }); break;
+      case 'dig': for (let i = 0; i < 9; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -0.6 - Math.random() * (e.up ? 1.4 : 0.8), grav: 0.08, life: 22, color: i % 2 ? '#8a6440' : '#5a4028', size: 1.5 }); break;
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
       case 'shishi': P({ ring: true, x: e.x, y: e.y, size: 8, grow: 2.6, life: 22, color: 'rgba(200,230,255,0.85)' }); texts.push({ x: e.x - 10, y: e.y - 16, s: 'カコン', t: 0, life: 40, c: '#e8f4ff' }); break;
       case 'summon': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 1.2, life: 26, color: 'rgba(255,210,80,0.85)' }); break;
@@ -237,7 +238,21 @@ export function createRenderer(canvas) {
     const C = c => (white ? '#fff' : c);
     if (!e.fly) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(0, e.r * 0.6, e.r, e.r * 0.45, 0, 0, 6.28); ctx.fill(); }
     ctx.rotate(a);
+    if (e.under) { // 地中: 盛り上がった土が道を進む
+      ctx.rotate(-a);
+      ctx.fillStyle = '#7a5a3a'; ctx.beginPath(); ctx.ellipse(0, 1, 6, 3.5, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#9a7650'; ctx.fillRect(-3, -1, 2, 1); ctx.fillRect(1, -2, 2, 1);
+      ctx.fillStyle = '#5a4028'; const k = Math.sin(f * 0.5) > 0 ? 1 : 0; ctx.fillRect(-6, 1 - k, 1, 1); ctx.fillRect(5, k, 1, 1);
+      ctx.restore(); return;
+    }
     switch (e.id) {
+      case 'kera': { // ケラ: 茶色い体と大きな前あし
+        ctx.fillStyle = C('#8a5a32'); ctx.beginPath(); ctx.ellipse(-1, 0, 5.5, 3.2, 0, 0, 6.28); ctx.fill();
+        ctx.fillStyle = C('#6a4024'); ctx.beginPath(); ctx.ellipse(3.5, 0, 2.6, 2.6, 0, 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#4a2c18'; const l = Math.sin(f * 0.7) > 0 ? 1 : 0; ctx.fillRect(4, -4 + l, 3, 1.5); ctx.fillRect(4, 3 - l, 3, 1.5);
+        ctx.fillRect(-3, -4 - l + 1, 1, 1); ctx.fillRect(-3, 3 + l - 1, 1, 1);
+        ctx.fillStyle = '#000'; ctx.fillRect(5, -1, 1, 1); break;
+      }
       case 'aphid': {
         ctx.fillStyle = C('#9ad050'); ctx.beginPath(); ctx.ellipse(0, 0, 4, 3, 0, 0, 6.28); ctx.fill();
         ctx.fillStyle = '#5a8a2a'; const l = Math.sin(f * 0.6) > 0 ? 1 : 0; ctx.fillRect(-2, -4 + l, 1, 1); ctx.fillRect(1, -4 - l + 1, 1, 1); ctx.fillRect(-2, 3 - l, 1, 1); ctx.fillRect(1, 3 + l - 1, 1, 1);

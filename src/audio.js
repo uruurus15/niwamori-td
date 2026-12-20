@@ -47,6 +47,7 @@ const MAKE = {
   place: () => norm(mix(sine(mk(0.2), 110, 1, 0, 0.06), env(lp(noise(mk(0.16), 3), 1200), 0.002, 0.1), ring(mk(0.2), 520, WOOD, 0.3, 0, 0.06)), 0.45),
   upgrade: () => norm(mix(ring(mk(0.8), 784, BELL, 0.5, 0, 0.3), ring(mk(0.8), 988, BELL, 0.45, 0.07, 0.3), ring(mk(0.8), 1175, BELL, 0.4, 0.14, 0.35)), 0.34),
   sell: () => norm(mix(ring(mk(0.3), 2637, METAL, 0.5, 0, 0.07), ring(mk(0.3), 2093, METAL, 0.4, 0.05, 0.07)), 0.2),
+  dig: () => norm(env(lp(noise(mk(0.22), 61), 700), 0.01, 0.16), 0.22),
   clack: () => norm(mix(ring(mk(0.5), 640, WOOD, 1, 0, 0.09), ring(mk(0.5), 410, WOOD, 0.5, 0.004, 0.12), env(bp(noise(mk(0.2), 9), 1800, 2), 0.001, 0.05)), 0.5),
   no: () => norm(ring(mk(0.15), 300, WOOD, 1, 0, 0.05), 0.28),
   click: () => norm(ring(mk(0.08), 1400, WOOD, 1, 0, 0.03), 0.2),

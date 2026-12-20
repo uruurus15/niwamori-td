@@ -151,14 +151,14 @@ export function step(s) {
   for (const t of s.towers) if (TOWERS[t.id].kind === 'aura') {
     const S = stats(t);
     let any = false;
-    for (const e of s.enemies) if (!e.fly && !e.dead && Math.hypot(e.x - t.x, e.y - t.y) < S.range + e.r) { e.slowNow = Math.max(e.slowNow, e.boss ? S.slow * 0.5 : S.slow); any = true; }
+    for (const e of s.enemies) if (!e.fly && !e.dead && !e.under && Math.hypot(e.x - t.x, e.y - t.y) < S.range + e.r) { e.slowNow = Math.max(e.slowNow, e.boss ? S.slow * 0.5 : S.slow); any = true; }
     t.anim = any ? (t.anim + 1) % 120 : t.anim;
   }
   if (s.shishi && s.wave > 0) {
     const sh = s.shishi;
     if (++sh.t >= SHISHI_T) {
       sh.t = 0; sh.knocks++; let n = 0;
-      for (const e of s.enemies) if (!e.dead && !e.fly && !e.boss && Math.hypot(e.x - sh.x, e.y - sh.y) < SHISHI_R + e.r) { e.d = Math.max(0, e.d - SHISHI_PUSH); n++; }
+      for (const e of s.enemies) if (!e.dead && !e.fly && !e.boss && !e.under && Math.hypot(e.x - sh.x, e.y - sh.y) < SHISHI_R + e.r) { e.d = Math.max(0, e.d - SHISHI_PUSH); n++; }
       fx(s, 'shishi', { x: sh.x, y: sh.y, n }); snd(s, 'clack');
     }
   }
@@ -168,7 +168,12 @@ export function step(s) {
     if (e.curl > 0 && --e.curl === 0) { e.armor -= 5; e.curlCd = 150; }
     else if (e.curlCd > 0) e.curlCd--;
     if (ENEMIES[e.id].summon) { e.sumT = (e.sumT || 0) + 1; if (e.sumT % 240 === 0) { for (let i = 0; i < 2; i++) spawn(s, ENEMIES[e.id].summon, e.path, Math.max(0, e.d - 6 - i * 7), e.hm * 0.8); fx(s, 'summon', { x: e.x, y: e.y }); snd(s, 'wave'); } }
-    e.d += e.spd * (e.curl > 0 ? 1.6 : 1) * (1 - e.slowNow);
+    if (ENEMIES[e.id].burrow) { // ケラ: 地上 150 フレーム → 地中 60 フレーム（狙われず、速い）
+      e.bT = (e.bT || 0) + 1;
+      if (!e.under && e.bT >= 150) { e.under = true; e.bT = 0; e.slowNow = 0; e.web = 0; e.poison = 0; fx(s, 'dig', { x: e.x, y: e.y }); }
+      else if (e.under && e.bT >= 60) { e.under = false; e.bT = 0; fx(s, 'dig', { x: e.x, y: e.y, up: true }); snd(s, 'dig'); }
+    }
+    e.d += e.spd * (e.curl > 0 ? 1.6 : 1) * (e.under ? 1.8 : 1 - e.slowNow);
     const p = posAt(s.paths[e.path], e.d); e.x = p.x; e.y = p.y; e.ang = p.ang;
     if (e.flash > 0) e.flash--;
     if (e.d >= s.paths[e.path].total) {
@@ -200,7 +205,7 @@ export function step(s) {
     if (d.kind === 'single') { damage(s, tg, S.dmg, t); fx(s, 'tongue', { x: t.x, y: t.y, x2: tg.x, y2: tg.y }); snd(s, 'tongue'); }
     else if (d.kind === 'beam') { damage(s, tg, S.dmg, t, true); fx(s, 'hit', { x: tg.x, y: tg.y, n: Math.round(S.dmg), big: true }); fx(s, 'beam', { x: t.x, y: t.y - 4, x2: tg.x, y2: tg.y, lv: t.lv }); snd(s, 'beam'); }
     else if (d.kind === 'slash') {
-      const near = s.enemies.filter(e => !e.dead && !e.fly && Math.hypot(e.x - t.x, e.y - t.y) < S.range + e.r).sort((a, b) => b.d - a.d).slice(0, 2);
+      const near = s.enemies.filter(e => !e.dead && !e.fly && !e.under && Math.hypot(e.x - t.x, e.y - t.y) < S.range + e.r).sort((a, b) => b.d - a.d).slice(0, 2);
       for (const e of near) {
         if (!e.boss && e.hp <= e.maxHp * d.execute) { damage(s, e, e.hp + 999, t, true); fx(s, 'hit', { x: e.x, y: e.y, n: '斬', big: true }); }
         else damage(s, e, S.dmg, t);
@@ -211,7 +216,7 @@ export function step(s) {
     else if (d.kind === 'splash') { s.shots.push({ x: t.x, y: t.y - 4, tx: tg.x, ty: tg.y, tgt: tg, dmg: S.dmg, splash: S.splash, from: t, sp: 2.8 }); snd(s, 'buzz'); }
     else if (d.kind === 'poison') {
       let n = 0;
-      for (const e of s.enemies) if (!e.dead && !e.fly && Math.hypot(e.x - t.x, e.y - t.y) < S.range + e.r) { e.poison = d.dur; e.pdps = Math.max(e.pdps, S.dps); e.poisonBy = t; n++; }
+      for (const e of s.enemies) if (!e.dead && !e.fly && !e.under && Math.hypot(e.x - t.x, e.y - t.y) < S.range + e.r) { e.poison = d.dur; e.pdps = Math.max(e.pdps, S.dps); e.poisonBy = t; n++; }
       fx(s, 'spore', { x: t.x, y: t.y, r: S.range }); snd(s, 'spore');
     }
   }
@@ -235,7 +240,7 @@ export function step(s) {
 function webTarget(s, t, range) {
   let best = null, bv = -Infinity;
   for (const e of s.enemies) {
-    if (e.dead || Math.hypot(e.x - t.x, e.y - t.y) > range + e.r) continue;
+    if (e.dead || e.under || Math.hypot(e.x - t.x, e.y - t.y) > range + e.r) continue;
     const v = e.d - (e.web > 20 ? 10000 : 0) + (e.fly ? 30 : 0);
     if (v > bv) { bv = v; best = e; }
   }
@@ -244,7 +249,7 @@ function webTarget(s, t, range) {
 function target(s, t, range, air) {
   let best = null, bv = -Infinity;
   for (const e of s.enemies) {
-    if (e.dead || (e.fly && !air)) continue;
+    if (e.dead || e.under || (e.fly && !air)) continue;
     if (Math.hypot(e.x - t.x, e.y - t.y) > range + e.r) continue;
     const v = t.mode === 'first' ? e.d : t.mode === 'last' ? -e.d : e.hp;
     if (v > bv) { bv = v; best = e; }
@@ -263,7 +268,7 @@ function spawn(s, id, path, d, hm) {
 }
 
 function damage(s, e, amt, by, pierce, quiet) {
-  if (e.dead) return;
+  if (e.dead || e.under) return;
   if (!quiet && !e.curl && !e.curlCd && ENEMIES[e.id].curl) { e.curl = 60; e.armor += 5; fx(s, 'curl', { x: e.x, y: e.y }); }
   const d = pierce ? amt : Math.max(1, amt - e.armor);
   e.hp -= d;
