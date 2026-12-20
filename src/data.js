@@ -31,6 +31,7 @@ export const ENEMIES = {
   snail:  { name: 'カタツムリ', hp: 48, spd: 0.32, armor: 3, dew: 6, r: 6 },
   cater:  { name: 'イモムシ', hp: 52, spd: 0.42, dew: 5, r: 6, split: 'aphid' },
   moth:   { name: 'ガ', hp: 24, spd: 0.72, fly: true, dew: 5, r: 5 },
+  pill:   { name: 'ダンゴムシ', hp: 54, spd: 0.48, armor: 1, dew: 7, r: 5, curl: true },
   beetle: { name: 'カブトムシ', hp: 190, spd: 0.3, armor: 7, dew: 14, r: 7 },
   slug:   { name: 'なめくじ親分', hp: 1150, spd: 0.21, armor: 4, dew: 120, r: 10, boss: true, leak: 10 },
   crow:   { name: 'カラス', hp: 1250, spd: 0.31, fly: true, dew: 120, r: 10, boss: true, leak: 10 },
@@ -56,19 +57,19 @@ export const STAGES = [
       [[-1, 3], [8, 3], [8, 8], [14, 8], [14, 3], [20, 3], [20, 12], [24, 12]],
       [[-1, 13], [8, 13], [8, 8], [14, 8], [14, 3], [20, 3], [20, 12], [24, 12]],
     ],
-    pool: [[0, 'aphid'], [1, 'ant'], [3, 'snail'], [5, 'moth'], [7, 'cater'], [10, 'beetle']],
+    pool: [[0, 'aphid'], [1, 'ant'], [3, 'snail'], [5, 'moth'], [6, 'pill'], [7, 'cater'], [10, 'beetle']],
     deco: [[3, 8, 'pond'], [11, 13, 'rock'], [17, 7, 'tree'], [24, 2, 'tree'], [12, 0, 'flower']],
   },
   {
     id: 4, name: 'ぬかるみ畑', sub: 'つづら折り・親分が来る', dew: 220, waves: 16, hpMul: 1.2, theme: 'rain', boss: 'slug',
     paths: [[[-1, 1], [23, 1], [23, 4], [2, 4], [2, 7], [23, 7], [23, 10], [2, 10], [2, 13], [24, 13]]],
-    pool: [[0, 'aphid'], [1, 'snail'], [2, 'ant'], [4, 'cater'], [6, 'moth'], [9, 'beetle']],
+    pool: [[0, 'aphid'], [1, 'snail'], [2, 'ant'], [4, 'cater'], [6, 'moth'], [9, 'beetle'], [10, 'pill']],
     deco: [[25, 6, 'rock'], [0, 9, 'pond'], [25, 15, 'flower']],
   },
   {
     id: 5, name: '夜の温室', sub: '飛ぶ虫が多い', dew: 230, waves: 16, hpMul: 1.45, theme: 'night', flyBias: true,
     paths: [[[13, -1], [13, 4], [4, 4], [4, 12], [22, 12], [22, 4], [17, 4], [17, 8], [9, 8]]],
-    pool: [[0, 'moth'], [1, 'aphid'], [3, 'ant'], [5, 'snail'], [7, 'cater'], [10, 'beetle']],
+    pool: [[0, 'moth'], [1, 'aphid'], [3, 'ant'], [5, 'snail'], [6, 'pill'], [7, 'cater'], [10, 'beetle']],
     deco: [[1, 1, 'pot'], [24, 1, 'pot'], [1, 14, 'pot'], [24, 14, 'pot'], [11, 1, 'pot']],
   },
   {
@@ -77,7 +78,7 @@ export const STAGES = [
       [[-1, 2], [10, 2], [10, 7], [12, 7], [12, 11], [20, 11], [20, 14], [3, 14]],
       [[26, 2], [15, 2], [15, 7], [12, 7], [12, 11], [20, 11], [20, 14], [3, 14]],
     ],
-    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [8, 'beetle']],
+    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [6, 'pill'], [8, 'beetle']],
     deco: [[5, 7, 'tree'], [20, 6, 'tree'], [24, 11, 'rock'], [1, 10, 'pond']],
   },
   {
@@ -87,7 +88,7 @@ export const STAGES = [
       [[-1, 13], [7, 13], [7, 8], [13, 8], [13, 13], [18, 13], [18, 3], [23, 3], [23, 13], [26, 13]],
       [[11, -1], [11, 4], [7, 4], [7, 8], [13, 8], [13, 13], [18, 13], [18, 3], [23, 3], [23, 13], [26, 13]],
     ],
-    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [7, 'beetle']],
+    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [6, 'pill'], [7, 'beetle']],
     deco: [[2, 6, 'pond'], [15, 15, 'rock'], [25, 1, 'tree'], [24, 14, 'flower'], [3, 10, 'flower'], [10, 11, 'tree']],
   },
 ];
@@ -96,7 +97,7 @@ export const STAGES = [
 export const ENDLESS = {
   id: 'E', name: '終わりのない庭', sub: '何波しのげるか', dew: 320, waves: 90, hpMul: 1.3, theme: 'day', endless: true, unlockAfter: 4,
   paths: [[[-1, 2], [22, 2], [22, 6], [3, 6], [3, 10], [22, 10], [22, 14], [26, 14]]],
-  pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [4, 'snail'], [6, 'cater'], [9, 'beetle']],
+  pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [4, 'snail'], [6, 'cater'], [6, 'pill'], [9, 'beetle']],
   deco: [[24, 4, 'tree'], [0, 8, 'pond'], [24, 8, 'rock'], [1, 13, 'flower'], [12, 15, 'flower'], [12, 0, 'tree']],
 };
 // 波を組み立てる（決まった手順なので毎回同じ）。H は波全体の体力の目安

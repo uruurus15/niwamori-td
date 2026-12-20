@@ -136,7 +136,9 @@ export function step(s) {
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.poison > 0) { e.poison--; damage(s, e, e.pdps / 60, e.poisonBy, true, true); if (e.dead) continue; }
-    e.d += e.spd * (1 - e.slowNow);
+    if (e.curl > 0 && --e.curl === 0) { e.armor -= 5; e.curlCd = 150; }
+    else if (e.curlCd > 0) e.curlCd--;
+    e.d += e.spd * (e.curl > 0 ? 1.6 : 1) * (1 - e.slowNow);
     const p = posAt(s.paths[e.path], e.d); e.x = p.x; e.y = p.y; e.ang = p.ang;
     if (e.flash > 0) e.flash--;
     if (e.d >= s.paths[e.path].total) {
@@ -212,6 +214,7 @@ function spawn(s, id, path, d, hm) {
 
 function damage(s, e, amt, by, pierce, quiet) {
   if (e.dead) return;
+  if (!quiet && !e.curl && !e.curlCd && ENEMIES[e.id].curl) { e.curl = 60; e.armor += 5; fx(s, 'curl', { x: e.x, y: e.y }); }
   const d = pierce ? amt : Math.max(1, amt - e.armor);
   e.hp -= d;
   if (by) by.dmgDone += d;
