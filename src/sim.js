@@ -24,7 +24,7 @@ export function newGame(stageIdx) {
   const st = STAGES[stageIdx];
   const s = {
     stage: stageIdx, st, f: 0, lives: LIVES, dew: st.dew, waves: makeWaves(st), wave: 0, cd: 60 * 30, firstWait: true,
-    spawnQ: [], enemies: [], towers: [], shots: [], fx: [], over: null, kills: 0, leaks: 0, uid: 1, spent: 0,
+    spawnQ: [], enemies: [], towers: [], shots: [], fx: [], over: null, kills: 0, leaks: 0, uid: 1, spent: 0, rainCd: RAIN_FIRST, rainT: 0, rains: 0,
   };
   s.paths = st.paths.map(buildPath);
   // マスの状態: 0 空き 1 道 2 飾り 3 番人
@@ -113,7 +113,9 @@ export function step(s) {
   const ready = s.spawnQ.filter(q => q.t <= 0);
   if (ready.length) { s.spawnQ = s.spawnQ.filter(q => q.t > 0); for (const q of ready) spawn(s, q.id, q.path, 0, q.hm); }
   // 虫
-  for (const e of s.enemies) { e.slowNow = 0; }
+  if (s.rainCd > 0 && !s.firstWait) s.rainCd--;
+  if (s.rainT > 0) s.rainT--;
+  for (const e of s.enemies) { e.slowNow = s.rainT > 0 ? (e.boss ? 0.2 : 0.4) : 0; }
   for (const t of s.towers) if (TOWERS[t.id].kind === 'aura') {
     const S = stats(t);
     let any = false;
@@ -146,7 +148,7 @@ export function step(s) {
     t.ang = Math.atan2(tg.y - t.y, tg.x - t.x);
     t.cd = S.rate; t.anim = 12;
     if (d.kind === 'single') { damage(s, tg, S.dmg, t); fx(s, 'tongue', { x: t.x, y: t.y, x2: tg.x, y2: tg.y }); snd(s, 'tongue'); }
-    else if (d.kind === 'beam') { damage(s, tg, S.dmg, t, true); fx(s, 'beam', { x: t.x, y: t.y - 4, x2: tg.x, y2: tg.y, lv: t.lv }); snd(s, 'beam'); }
+    else if (d.kind === 'beam') { damage(s, tg, S.dmg, t, true); fx(s, 'hit', { x: tg.x, y: tg.y, n: Math.round(S.dmg), big: true }); fx(s, 'beam', { x: t.x, y: t.y - 4, x2: tg.x, y2: tg.y, lv: t.lv }); snd(s, 'beam'); }
     else if (d.kind === 'splash') { s.shots.push({ x: t.x, y: t.y - 4, tx: tg.x, ty: tg.y, tgt: tg, dmg: S.dmg, splash: S.splash, from: t, sp: 2.8 }); snd(s, 'buzz'); }
     else if (d.kind === 'poison') {
       let n = 0;
@@ -205,6 +207,18 @@ function damage(s, e, amt, by, pierce, quiet) {
     fx(s, 'kill', { x: e.x, y: e.y, id: e.id, dew: E.dew }); snd(s, e.boss ? 'bossdie' : 'squish');
     if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
   }
+}
+
+// 夕立: 虫みんなに雨粒を当てて、しばらく遅くする
+export const RAIN_CD = 60 * 50, RAIN_FIRST = 60 * 20, RAIN_TIME = 60 * 5;
+export function rainDmg(s) { return 12 + s.wave * 3; }
+export function castRain(s) {
+  if (s.over || s.rainCd > 0 || s.firstWait) { snd(s, 'no'); return false; }
+  s.rainCd = RAIN_CD; s.rainT = RAIN_TIME; s.rains++;
+  const dmg = rainDmg(s);
+  for (const e of [...s.enemies]) { if (!e.dead) { damage(s, e, e.fly ? dmg * 1.5 : dmg, null, true); if (!e.dead) fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(e.fly ? dmg * 1.5 : dmg) }); } }
+  snd(s, 'rain'); fx(s, 'rain', {});
+  return true;
 }
 
 export function stars(s) { return s.over !== 'win' ? 0 : s.lives >= 18 ? 3 : s.lives >= 10 ? 2 : 1; }

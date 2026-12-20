@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>にわもり</title>
 <meta name="description" content="雨上がりの菜園に押し寄せる虫たちを、カエルやハチの巣で守るタワーディフェンス。ブラウザで遊べます。">
-<link rel="stylesheet" href="style.css?v=2026.12.20a">
-<script type="importmap">{"imports":{"./src/audio.js":"./src/audio.js?v=2026.12.20a","./src/data.js":"./src/data.js?v=2026.12.20a","./src/main.js":"./src/main.js?v=2026.12.20a","./src/render.js":"./src/render.js?v=2026.12.20a","./src/sim.js":"./src/sim.js?v=2026.12.20a","./src/version.js":"./src/version.js?v=2026.12.20a"}}</script>
+<link rel="stylesheet" href="style.css?v=2026.12.20b">
+<script type="importmap">{"imports":{"./src/audio.js":"./src/audio.js?v=2026.12.20b","./src/data.js":"./src/data.js?v=2026.12.20b","./src/main.js":"./src/main.js?v=2026.12.20b","./src/render.js":"./src/render.js?v=2026.12.20b","./src/sim.js":"./src/sim.js?v=2026.12.20b","./src/version.js":"./src/version.js?v=2026.12.20b"}}</script>
 </head>
 <body>
 <div id="wrap">
@@ -20,6 +20,7 @@
       <span class="stat">波 <b id="wavec">0</b></span>
       <span class="grow"></span>
       <button id="b-wave">はじめる</button>
+      <button id="b-rain" title="夕立 (R): 虫みんなに雨を当てて、しばらく遅くする">夕立</button>
       <button id="b-speed" title="速さ (F)">×1</button>
       <button id="b-pause" title="ポーズ (Esc)">Ⅱ</button>
     </div>
@@ -60,7 +61,7 @@
       <tr><th>ひまわり</th><td>遠くまで届く強い光。殻を通す</td></tr>
     </table>
     <p class="tips">置いた番人をクリック → 強化（U）・売る（S）・狙い（T）。　右クリックで取り消し。<br>
-    Space で次の波を早めに呼ぶと、残り秒数ぶんの露がもらえます。F で速さ（×1・×2・×3）。</p>
+    Space で次の波を早めに呼ぶと、残り秒数ぶんの露がもらえます。F で速さ（×1・×2・×3）。<br>R（または「夕立」ボタン）で夕立。虫みんなに雨を当てて5秒のあいだ遅くします。使うと50秒待ち。</p>
     <div class="menu row"><button id="b-how-back">もどる</button></div>
   </div>
 
@@ -83,6 +84,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="src/main.js?v=2026.12.20a"></script>
+<script type="module" src="src/main.js?v=2026.12.20b"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // main.js — 画面・操作・ループ・保存
 import { T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, ENEMIES, STAGES, upCost } from './data.js';
-import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, canPlace, stats, stars, LIVES } from './sim.js';
+import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, canPlace, stats, stars, LIVES, castRain, RAIN_CD } from './sim.js';
 import { createRenderer, drawTower } from './render.js';
 import * as audio from './audio.js';
 import { VERSION } from './version.js';
@@ -165,6 +165,7 @@ window.addEventListener('keydown', e => {
     if (k === 'Escape') { if (build || selected) { build = null; selected = null; } else show('pause'); e.preventDefault(); return; }
     if (k === 'Space' || k === 'KeyN') { doCall(); e.preventDefault(); return; }
     if (k === 'KeyF') { cycleSpeed(); return; }
+    if (k === 'KeyR') { doRain(); return; }
     if (k === 'KeyP') { show('pause'); return; }
     if (selected) {
       if (k === 'KeyU') { upgrade(s, selected); flushFx(); }
@@ -186,6 +187,8 @@ function doCall() {
   const b = callWave(s); flushFx();
   if (b > 0) toast(`早めに呼んだので 露 +${b}`);
 }
+function doRain() { if (mode !== 'play' || !s) return; audio.unlock(); if (castRain(s)) { flushFx(); toast('夕立！ 虫がびしょぬれになった'); } else { flushFx(); if (s.firstWait) toast('夕立は波がはじまってから使える'); } }
+$('b-rain').addEventListener('click', () => doRain());
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; audio.play('click'); }
 
 // ---------- 演出 ----------
@@ -213,6 +216,10 @@ function hudUpdate() {
   else if (s.firstWait) { wb.disabled = false; wb.innerHTML = 'はじめる <small>Space</small>'; wb.classList.add('pulse'); }
   else { wb.disabled = false; wb.classList.remove('pulse'); wb.innerHTML = `次の波 ${Math.ceil(s.cd / 60)}秒 <small>+${Math.floor(s.cd / 60)}</small>`; }
   $('b-speed').textContent = '×' + speed;
+  const rb = $('b-rain'), rk = s.rainCd > 0 ? 1 - s.rainCd / RAIN_CD : 1;
+  rb.disabled = s.rainCd > 0 || s.firstWait; rb.classList.toggle('ready', !rb.disabled);
+  rb.style.setProperty('--k', (s.firstWait ? 0 : rk).toFixed(3));
+  rb.innerHTML = s.rainT > 0 ? '雨ふり中' : rb.disabled ? `夕立 <small>${s.firstWait ? '' : Math.ceil(s.rainCd / 60) + '秒'}</small>` : '夕立 <small>R</small>';
   for (const id of TOWER_KEYS) { towerBtns[id].classList.toggle('poor', s.dew < TOWERS[id].cost); towerBtns[id].classList.toggle('on', build === id); }
   // 説明・選んだ番人
   const box = $('info');

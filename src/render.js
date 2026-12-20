@@ -17,7 +17,8 @@ export function createRenderer(canvas) {
   const lctx = light.getContext('2d');
   let bg = null, bgFor = null, frame = 0, th = TH.day;
   const parts = [], lines = [], texts = [];
-  let goalShake = 0;
+  let goalShake = 0, shake = 0, rainFlash = 0;
+  const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 140 - 60, y: 30 + (i * 67) % 200, w: 70 + (i * 31) % 50, v: 0.12 + i * 0.03 }));
 
   function makeBg(s) {
     const c = document.createElement('canvas'); c.width = VW; c.height = VH;
@@ -72,10 +73,14 @@ export function createRenderer(canvas) {
       case 'spore': for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, d = Math.random() * e.r; P({ x: e.x + Math.cos(a) * d * 0.3, y: e.y + Math.sin(a) * d * 0.3, vx: Math.cos(a) * d / 30, vy: Math.sin(a) * d / 30 - 0.1, life: 40, color: 'rgba(190,120,230,0.7)', size: 2 }); } break;
       case 'kill': {
         const col = { aphid: '#9ad050', ant: '#3a2a2a', snail: '#c8a070', cater: '#8ac040', moth: '#d8c8a0', beetle: '#4a3020', slug: '#a08060', crow: '#2a2a34' }[e.id] || '#fff';
+        if (ENEMIES[e.id].boss) { shake = 14; P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.2, life: 22, color: '#fff4c0' }); }
+        else P({ ring: true, x: e.x, y: e.y, size: 2, grow: 0.9, life: 10, color: 'rgba(255,255,255,0.8)' });
         for (let i = 0; i < (ENEMIES[e.id].boss ? 40 : 8); i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.2, vy: (Math.random() - 0.5) * 2.2 - 0.6, g: 0.06, life: 26, color: col });
         texts.push({ x: e.x, y: e.y - 6, s: '+' + e.dew, t: 0, life: 40, c: '#9fe0ff' });
         break;
       }
+      case 'hit': texts.push({ x: e.x + (Math.random() - 0.5) * 6, y: e.y - 8, s: String(e.n), t: 0, life: e.big ? 34 : 28, c: e.big ? '#fff2a0' : '#d8ecff', big: e.big }); break;
+      case 'rain': rainFlash = 40; for (let i = 0; i < 160; i++) P({ x: Math.random() * 416, y: OY - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(190,215,255,0.7)', size: 1, rain: true }); for (let i = 0; i < 30; i++) P({ ring: true, x: Math.random() * 416, y: OY + Math.random() * 256, size: 1, grow: 0.35, life: 30 + Math.random() * 30, color: 'rgba(220,235,255,0.7)' }); break;
       case 'leak': goalShake = 20; texts.push({ x: e.x, y: e.y - 8, s: '-' + e.n, t: 0, life: 50, c: '#ff7070' }); break;
       case 'place': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.8, life: 20, color: '#c8b088' }); break;
       case 'upgrade': for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); break;
@@ -91,6 +96,10 @@ export function createRenderer(canvas) {
     for (const x of texts) x.t++;
     for (let i = texts.length - 1; i >= 0; i--) if (texts[i].t >= texts[i].life) texts.splice(i, 1);
     if (goalShake > 0) goalShake--;
+    if (shake > 0) shake--;
+    if (rainFlash > 0) rainFlash--;
+    for (const c of clouds) { c.x += c.v; if (c.x > 480) { c.x = -c.w * 2; c.y = 20 + Math.random() * 220; } }
+    if (s && s.rainT > 0 && parts.length < 400) for (let i = 0; i < 3; i++) P({ x: Math.random() * 416, y: OY, vx: -0.6, vy: 5.5, life: 50, color: 'rgba(190,215,255,0.55)', size: 1, rain: true });
     // 天気
     if (s && parts.length < 260) {
       const theme = s.st.theme;
@@ -103,7 +112,10 @@ export function createRenderer(canvas) {
   // ---------- 描画 ----------
   function draw(s, ui = {}) {
     if (bgFor !== s) { bg = makeBg(s); bgFor = s; parts.length = 0; lines.length = 0; texts.length = 0; }
+    ctx.save();
+    if (shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * shake * 0.5), Math.round((Math.random() - 0.5) * shake * 0.5));
     ctx.drawImage(bg, 0, 0);
+    drawGrass(s);
     drawGoal(s);
     // 毒の霧（キノコのまわり）
     for (const t of s.towers) if (t.id === 'mush' && t.cd > TOWERS.mush.rate * 0.5) { const S = stats(t); ctx.fillStyle = `rgba(170,100,220,${0.12 * (t.cd / TOWERS.mush.rate)})`; ctx.beginPath(); ctx.arc(t.x, t.y, S.range, 0, 6.28); ctx.fill(); }
@@ -126,11 +138,27 @@ export function createRenderer(canvas) {
     for (const q of s.shots) drawBee(q.x, q.y);
     for (const l of lines) drawLine(l);
     for (const q of parts) if (!q.glow) drawPart(q);
+    // 雲の影
+    if (!th.dark) for (const c of clouds) { ctx.fillStyle = 'rgba(20,40,30,0.09)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, c.w, c.w * 0.4, 0, 0, 6.28); ctx.ellipse(c.x + c.w * 0.6, c.y + 6, c.w * 0.6, c.w * 0.3, 0, 0, 6.28); ctx.fill(); }
+    if (s.rainT > 0 || rainFlash > 0) { ctx.fillStyle = `rgba(40,60,100,${Math.min(0.22, (s.rainT > 0 ? 0.18 : 0) + rainFlash / 200)})`; ctx.fillRect(0, OY, 416, 256); }
     drawLight(s);
     for (const q of parts) if (q.glow) { ctx.fillStyle = `rgba(232,255,144,${0.5 + 0.5 * Math.sin(q.t * 0.1)})`; ctx.fillRect(q.x, q.y, 1, 1); }
-    ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
-    for (const x of texts) { const a = 1 - x.t / x.life; ctx.globalAlpha = a; ctx.fillStyle = '#000'; ctx.fillText(x.s, x.x + 1, x.y - x.t * 0.4 + 1); ctx.fillStyle = x.c; ctx.fillText(x.s, x.x, x.y - x.t * 0.4); }
+    ctx.textAlign = 'center';
+    for (const x of texts) { const a = 1 - x.t / x.life; ctx.globalAlpha = a; ctx.font = x.big ? 'bold 10px sans-serif' : 'bold 8px sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(x.s, x.x + 1, x.y - x.t * 0.4 + 1); ctx.fillStyle = x.c; ctx.fillText(x.s, x.x, x.y - x.t * 0.4); }
     ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+  // 草むら（風で揺れる）
+  function drawGrass(s) {
+    const t = frame * 0.05;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (s.grid[r][c] !== 0 || hash(c, r, 501) > 0.45) continue;
+      const x = OX + c * T + 3 + Math.floor(hash(c, r, 502) * 10), y = OY + r * T + 6 + Math.floor(hash(c, r, 503) * 8);
+      const sw = Math.round(Math.sin(t + x * 0.05 + y * 0.03) * 1.2);
+      ctx.fillStyle = th.g3 === undefined ? '#5a9a40' : 'rgba(40,90,30,0.55)';
+      ctx.fillRect(x, y, 1, 3); ctx.fillRect(x + 2 + sw, y - 1, 1, 4); ctx.fillRect(x + 4, y + 1, 1, 2);
+      ctx.fillStyle = 'rgba(200,255,160,0.35)'; ctx.fillRect(x + 2 + sw, y - 1, 1, 1);
+    }
   }
   function ring(x, y, r, fill, stroke) { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28); ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
 
