@@ -7,6 +7,7 @@ const TH = {
   rain:  { g1: '#5a8f44', g2: '#63984a', g3: '#4e7e3a', dirt: '#8c6a48', dirt2: '#7c5e40', edge: '#6a5034', dark: 0.18 },
   night: { g1: '#3f6a46', g2: '#457250', g3: '#365c3c', dirt: '#7a6450', dirt2: '#6c5846', edge: '#56463a', dark: 0.5 },
   dusk:  { g1: '#7a9a4a', g2: '#84a452', g3: '#6c8a40', dirt: '#b07a50', dirt2: '#9c6a44', edge: '#7a5634', dark: 0.12, tint: 'rgba(255,140,60,0.10)' },
+  frost: { g1: '#8fae9c', g2: '#99b8a6', g3: '#7f9e8e', dirt: '#a89a86', dirt2: '#988a78', edge: '#786c5c', dark: 0.06, tint: 'rgba(200,225,255,0.12)' },
   storm: { g1: '#5c7a4a', g2: '#648252', g3: '#506c40', dirt: '#8a7458', dirt2: '#7c684e', edge: '#62523e', dark: 0.25 },
 };
 function hash(x, y, k = 0) { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -113,6 +114,7 @@ export function createRenderer(canvas) {
       const theme = s.st.theme;
       if (theme === 'rain' && frame % 2 === 0) P({ x: Math.random() * 416, y: OY, vx: -0.4, vy: 4, life: 60, color: 'rgba(200,220,255,0.45)', size: 1, rain: true });
       if (theme === 'storm' && frame % 3 === 0) P({ x: Math.random() * 300 + 140, y: OY + Math.random() * 256, vx: -2.2, vy: 0.4, life: 80, color: 'rgba(120,150,80,0.7)', size: 2, leaf: true });
+      if (theme === 'frost' && frame % 4 === 0) P({ x: Math.random() * 440, y: OY, vx: -0.3 + Math.random() * 0.2, vy: 0.5 + Math.random() * 0.3, life: 420, color: 'rgba(250,252,255,0.9)', size: Math.random() < 0.3 ? 2 : 1 });
       if (theme === 'night' && frame % 18 === 0) P({ x: Math.random() * 416, y: OY + Math.random() * 256, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, life: 200, color: '#e8ff90', size: 1, glow: true });
     }
   }
