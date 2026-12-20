@@ -340,7 +340,7 @@ function frame(t) {
       R.tick(s);
     }
     // 勝ったときは少しお祝いを見せてから結果へ（負けはすぐ）
-    if (s.over && !finished) { if (s.over === 'win' && (winWait = (winWait || 0) + 1) < 120) { /* お祝い中 */ } else { winWait = 0; endStage(); } }
+    if (s.over && !finished) { if (s.over === 'win' && (winWait = (winWait || 0) + dt) < 2) { /* お祝い中 */ } else { winWait = 0; endStage(); } }
     if (hover) hover.ok = canPlace(s, hover.c, hover.r) && (!build || s.dew >= TOWERS[build].cost);
     R.draw(s, { build, hover, selected });
     hudUpdate();
