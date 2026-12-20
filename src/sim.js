@@ -156,6 +156,7 @@ export function step(s) {
     if (e.poison > 0) { e.poison--; damage(s, e, e.pdps / 60, e.poisonBy, true, true); if (e.dead) continue; }
     if (e.curl > 0 && --e.curl === 0) { e.armor -= 5; e.curlCd = 150; }
     else if (e.curlCd > 0) e.curlCd--;
+    if (ENEMIES[e.id].summon) { e.sumT = (e.sumT || 0) + 1; if (e.sumT % 240 === 0) { for (let i = 0; i < 2; i++) spawn(s, ENEMIES[e.id].summon, e.path, Math.max(0, e.d - 6 - i * 7), e.hm * 0.8); fx(s, 'summon', { x: e.x, y: e.y }); snd(s, 'wave'); } }
     e.d += e.spd * (e.curl > 0 ? 1.6 : 1) * (1 - e.slowNow);
     const p = posAt(s.paths[e.path], e.d); e.x = p.x; e.y = p.y; e.ang = p.ang;
     if (e.flash > 0) e.flash--;

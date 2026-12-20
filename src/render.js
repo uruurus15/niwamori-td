@@ -7,6 +7,7 @@ const TH = {
   rain:  { g1: '#5a8f44', g2: '#63984a', g3: '#4e7e3a', dirt: '#8c6a48', dirt2: '#7c5e40', edge: '#6a5034', dark: 0.18 },
   night: { g1: '#3f6a46', g2: '#457250', g3: '#365c3c', dirt: '#7a6450', dirt2: '#6c5846', edge: '#56463a', dark: 0.5 },
   dusk:  { g1: '#7a9a4a', g2: '#84a452', g3: '#6c8a40', dirt: '#b07a50', dirt2: '#9c6a44', edge: '#7a5634', dark: 0.12, tint: 'rgba(255,140,60,0.10)' },
+  autumn: { g1: '#98a04c', g2: '#a2aa54', g3: '#888f42', dirt: '#b47c4a', dirt2: '#a06c42', edge: '#7c5636', dark: 0.04, tint: 'rgba(255,140,50,0.09)' },
   frost: { g1: '#8fae9c', g2: '#99b8a6', g3: '#7f9e8e', dirt: '#a89a86', dirt2: '#988a78', edge: '#786c5c', dark: 0.06, tint: 'rgba(200,225,255,0.12)' },
   storm: { g1: '#5c7a4a', g2: '#648252', g3: '#506c40', dirt: '#8a7458', dirt2: '#7c684e', edge: '#62523e', dark: 0.25 },
 };
@@ -88,6 +89,7 @@ export function createRenderer(canvas) {
       case 'goldGot': texts.push({ x: e.x, y: e.y - 14, s: '金のチョウ！ +' + e.n, t: 0, life: 90, c: '#ffe070', big: true }); for (let i = 0; i < 14; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 34, color: '#ffd040', size: 1.5 }); break;
       case 'goldAway': texts.push({ x: e.x - 20, y: e.y - 10, s: 'チョウが逃げた', t: 0, life: 60, c: '#e8d8a0' }); break;
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
+      case 'summon': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 1.2, life: 26, color: 'rgba(255,210,80,0.85)' }); break;
       case 'sun': texts.push({ x: e.x, y: e.y - 14, s: '☀ 日だまり', t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 5, grow: 1, life: 26, color: 'rgba(255,240,160,0.95)' }); break;
       case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
       case 'dew': texts.push({ x: e.x, y: e.y - 10, s: '+' + e.n, t: 0, life: 44, c: '#9fe0ff' }); for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y - 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 26, color: '#bfe8ff', size: 1 }); P({ ring: true, x: e.x, y: e.y - 2, size: 3, grow: 0.6, life: 16, color: 'rgba(160,210,255,0.9)' }); break;
@@ -115,6 +117,7 @@ export function createRenderer(canvas) {
       const theme = s.st.theme;
       if (theme === 'rain' && frame % 2 === 0) P({ x: Math.random() * 416, y: OY, vx: -0.4, vy: 4, life: 60, color: 'rgba(200,220,255,0.45)', size: 1, rain: true });
       if (theme === 'storm' && frame % 3 === 0) P({ x: Math.random() * 300 + 140, y: OY + Math.random() * 256, vx: -2.2, vy: 0.4, life: 80, color: 'rgba(120,150,80,0.7)', size: 2, leaf: true });
+      if (theme === 'autumn' && frame % 5 === 0) P({ x: Math.random() * 440, y: OY, vx: -0.5 + Math.random() * 0.3, vy: 0.45 + Math.random() * 0.3, life: 460, color: ['#e0502a', '#f08a30', '#d83a28', '#f0b040'][Math.floor(Math.random() * 4)], size: 2, leaf: true });
       if (theme === 'frost' && frame % 4 === 0) P({ x: Math.random() * 440, y: OY, vx: -0.3 + Math.random() * 0.2, vy: 0.5 + Math.random() * 0.3, life: 420, color: 'rgba(250,252,255,0.9)', size: Math.random() < 0.3 ? 2 : 1 });
       if (theme === 'night' && frame % 18 === 0) P({ x: Math.random() * 416, y: OY + Math.random() * 256, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, life: 200, color: '#e8ff90', size: 1, glow: true });
     }
@@ -245,6 +248,21 @@ export function createRenderer(canvas) {
         ctx.fillStyle = C('#d8c8a0'); ctx.beginPath(); ctx.ellipse(-1, -w * 0.5 - 1, 3, w * 0.7, -0.3, 0, 6.28); ctx.ellipse(-1, w * 0.5 + 1, 3, w * 0.7, 0.3, 0, 6.28); ctx.fill();
         ctx.fillStyle = '#8a7050'; ctx.beginPath(); ctx.arc(-1, -w * 0.5 - 1, 1, 0, 6.28); ctx.arc(-1, w * 0.5 + 1, 1, 0, 6.28); ctx.fill();
         ctx.fillStyle = C('#6a5038'); ctx.fillRect(-4, -1, 8, 2); break;
+      }
+      case 'hachi': {
+        const w = Math.abs(Math.sin(f * 0.7)) * 4 + 1;
+        ctx.fillStyle = 'rgba(230,240,255,0.7)'; ctx.beginPath(); ctx.ellipse(-1, -w * 0.5 - 1, 2.5, w * 0.6, -0.4, 0, 6.28); ctx.ellipse(-1, w * 0.5 + 1, 2.5, w * 0.6, 0.4, 0, 6.28); ctx.fill();
+        ctx.fillStyle = C('#f0c030'); ctx.beginPath(); ctx.ellipse(0, 0, 4.5, 2.6, 0, 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#2a2010'; ctx.fillRect(-2, -2.5, 1.2, 5); ctx.fillRect(0.5, -2.5, 1.2, 5); ctx.fillRect(3, -1, 2, 2); ctx.fillRect(-6, -0.5, 1.5, 1); break;
+      }
+      case 'queen': {
+        const w = Math.abs(Math.sin(f * 0.45)) * 7 + 2;
+        ctx.fillStyle = 'rgba(230,240,255,0.65)'; ctx.beginPath(); ctx.ellipse(-2, -w * 0.6 - 3, 5, w, -0.4, 0, 6.28); ctx.ellipse(-2, w * 0.6 + 3, 5, w, 0.4, 0, 6.28); ctx.fill();
+        ctx.fillStyle = C('#e8a828'); ctx.beginPath(); ctx.ellipse(-3, 0, 9, 5.5, 0, 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#2a1a08'; for (const x of [-8, -4, 0]) ctx.fillRect(x, -5, 2, 10);
+        ctx.fillStyle = C('#f0c040'); ctx.beginPath(); ctx.arc(7, 0, 4, 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#2a1a08'; ctx.fillRect(8, -2, 2, 1.5); ctx.fillRect(8, 0.5, 2, 1.5); ctx.fillRect(-14, -0.7, 3, 1.4);
+        ctx.fillStyle = '#ffe070'; ctx.fillRect(4, -8, 6, 2); ctx.fillRect(4, -10, 1, 2); ctx.fillRect(6.5, -11, 1, 3); ctx.fillRect(9, -10, 1, 2); break;
       }
       case 'gold': {
         const w = Math.abs(Math.sin(f * 0.5)) * 6 + 1.5;

@@ -61,7 +61,7 @@ button { font: inherit; }
 .lead { font-size: 1.3em; margin: 0; text-shadow: 0 1px 2px #000; }
 #stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6em; width: 88%; }
 .stage { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 0.6em; text-align: left; padding: 0.5em 0.8em; background: rgba(46,36,22,0.92); color: #fbf3df; border: 1px solid #6a5434; border-left: 5px solid #7ac050; border-radius: 6px; cursor: pointer; font-size: 1.1em; }
-.stage.rain { border-left-color: #5a90c0; } .stage.night { border-left-color: #8a70d0; } .stage.storm { border-left-color: #a0a0a0; } .stage.dusk { border-left-color: #e08a40; } .stage.frost { border-left-color: #b8d8f0; }
+.stage.rain { border-left-color: #5a90c0; } .stage.night { border-left-color: #8a70d0; } .stage.autumn { border-left-color: #e07030; } .stage.storm { border-left-color: #a0a0a0; } .stage.dusk { border-left-color: #e08a40; } .stage.frost { border-left-color: #b8d8f0; }
 .stage .no { grid-row: span 3; font-size: 2em; color: #ffe070; align-self: center; }
 .stage .nm { font-size: 1.2em; }
 .stage .sb { font-size: 0.85em; opacity: 0.75; }

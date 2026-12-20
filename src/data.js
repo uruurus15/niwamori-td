@@ -37,8 +37,10 @@ export const ENEMIES = {
   moth:   { name: 'ガ', hp: 24, spd: 0.72, fly: true, dew: 5, r: 5 },
   pill:   { name: 'ダンゴムシ', hp: 54, spd: 0.48, armor: 1, dew: 7, r: 5, curl: true },
   beetle: { name: 'カブトムシ', hp: 190, spd: 0.3, armor: 7, dew: 14, r: 7 },
+  hachi:  { name: 'ハチ', hp: 20, spd: 1.05, fly: true, dew: 4, r: 4 },
   gold:   { name: '金色のチョウ', hp: 40, spd: 1.25, fly: true, dew: 45, r: 5, leak: 0, bonusBug: true },
   slug:   { name: 'なめくじ親分', hp: 1150, spd: 0.21, armor: 4, dew: 120, r: 10, boss: true, leak: 10 },
+  queen:  { name: '女王バチ', hp: 900, spd: 0.19, fly: true, dew: 130, r: 10, boss: true, leak: 10, summon: 'hachi' },
   crow:   { name: 'カラス', hp: 1250, spd: 0.31, fly: true, dew: 120, r: 10, boss: true, leak: 10 },
 };
 
@@ -104,6 +106,15 @@ export const STAGES = [
     ],
     pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [7, 'pill'], [10, 'beetle']],
     deco: [[1, 12, 'tree'], [15, 7, 'pond'], [23, 9, 'rock'], [22, 13, 'tree'], [2, 2, 'flower'], [16, 0, 'tree']],
+  },
+  {
+    id: 9, name: '紅葉の山あい', sub: '上と左から・最後に女王バチ', dew: 340, waves: 20, hpMul: 1.15, theme: 'autumn', boss: 'queen',
+    paths: [
+      [[4, -1], [4, 6], [10, 6], [10, 11], [17, 11], [17, 4], [22, 4], [22, 13], [26, 13]],
+      [[-1, 13], [7, 13], [7, 11], [10, 11], [17, 11], [17, 4], [22, 4], [22, 13], [26, 13]],
+    ],
+    pool: [[0, 'aphid'], [1, 'ant'], [2, 'hachi'], [3, 'snail'], [5, 'cater'], [7, 'pill'], [9, 'moth'], [11, 'beetle']],
+    deco: [[1, 2, 'tree'], [13, 7, 'pond'], [24, 8, 'rock'], [1, 9, 'tree'], [19, 1, 'flower'], [13, 14, 'tree']],
   },
 ];
 
