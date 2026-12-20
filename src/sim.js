@@ -1,5 +1,5 @@
 // sim.js — タワーディフェンスの中身（60Hz 固定・DOM 非依存）
-import { ENDLESS, BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, LV, ENEMIES, STAGES, makeWaves, waveHp, waveBonus, upCost } from './data.js';
+import { SHISHI_PUSH, SHISHI_R, SHISHI_T, ENDLESS, BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, LV, ENEMIES, STAGES, makeWaves, waveHp, waveBonus, upCost } from './data.js';
 
 export const LIVES = 20;
 
@@ -43,6 +43,9 @@ export function newGame(stageIdx) {
     const big = kind === 'pond' || kind === 'well';
     for (let y = r; y < r + (big ? 2 : 1); y++) for (let x = c; x < c + (big ? 2 : 1); x++) if (y < ROWS && x < COLS && s.grid[y][x] === 0) s.grid[y][x] = 2;
   }
+  // ししおどし
+  s.shishi = null;
+  if (st.shishi) { const [c, r] = st.shishi; s.grid[r][c] = 2; s.shishi = Object.assign({ c, r, t: 0, knocks: 0 }, tileCenter(c, r)); }
   // 日だまり: 道のとなりの空きマスから、離れた3つ
   const hh = (c, r) => { let h = (c * 374761393 + r * 668265263 + (st.id || 99) * 1442695041) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const cand = [];
@@ -150,6 +153,14 @@ export function step(s) {
     let any = false;
     for (const e of s.enemies) if (!e.fly && !e.dead && Math.hypot(e.x - t.x, e.y - t.y) < S.range + e.r) { e.slowNow = Math.max(e.slowNow, e.boss ? S.slow * 0.5 : S.slow); any = true; }
     t.anim = any ? (t.anim + 1) % 120 : t.anim;
+  }
+  if (s.shishi && s.wave > 0) {
+    const sh = s.shishi;
+    if (++sh.t >= SHISHI_T) {
+      sh.t = 0; sh.knocks++; let n = 0;
+      for (const e of s.enemies) if (!e.dead && !e.fly && !e.boss && Math.hypot(e.x - sh.x, e.y - sh.y) < SHISHI_R + e.r) { e.d = Math.max(0, e.d - SHISHI_PUSH); n++; }
+      fx(s, 'shishi', { x: sh.x, y: sh.y, n }); snd(s, 'clack');
+    }
   }
   for (const e of s.enemies) {
     if (e.dead) continue;

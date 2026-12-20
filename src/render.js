@@ -1,5 +1,5 @@
 // render.js — 菜園の手続き描画
-import { T, COLS, ROWS, OX, OY, VW, VH, TOWERS, ENEMIES } from './data.js';
+import { SHISHI_T, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, ENEMIES } from './data.js';
 import { stats, tileCenter } from './sim.js';
 
 const TH = {
@@ -89,6 +89,7 @@ export function createRenderer(canvas) {
       case 'goldGot': texts.push({ x: e.x, y: e.y - 14, s: '金のチョウ！ +' + e.n, t: 0, life: 90, c: '#ffe070', big: true }); for (let i = 0; i < 14; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 34, color: '#ffd040', size: 1.5 }); break;
       case 'goldAway': texts.push({ x: e.x - 20, y: e.y - 10, s: 'チョウが逃げた', t: 0, life: 60, c: '#e8d8a0' }); break;
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
+      case 'shishi': P({ ring: true, x: e.x, y: e.y, size: 8, grow: 2.6, life: 22, color: 'rgba(200,230,255,0.85)' }); texts.push({ x: e.x - 10, y: e.y - 16, s: 'カコン', t: 0, life: 40, c: '#e8f4ff' }); break;
       case 'summon': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 1.2, life: 26, color: 'rgba(255,210,80,0.85)' }); break;
       case 'sun': texts.push({ x: e.x, y: e.y - 14, s: '☀ 日だまり', t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 5, grow: 1, life: 26, color: 'rgba(255,240,160,0.95)' }); break;
       case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
@@ -167,6 +168,21 @@ export function createRenderer(canvas) {
     }
     const tw = [...s.towers].sort((a, b) => a.y - b.y);
     for (const t of tw) drawTower(ctx, t, frame, t === sel);
+    if (s.shishi) { // ししおどし: 水がたまると傾いて、カコン
+      const sh = s.shishi, x = Math.round(sh.x), y = Math.round(sh.y), fill = sh.t / SHISHI_T;
+      const tilt = fill > 0.9 ? (fill - 0.9) / 0.1 * 0.55 : sh.t < 18 ? 0.55 * (1 - sh.t / 18) : 0;
+      ctx.strokeStyle = `rgba(200,230,255,${0.12 + fill * 0.18})`; ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, SHISHI_R, 0, 6.28); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 9, 3, 0, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#7a8a8a'; ctx.beginPath(); ctx.ellipse(x + 4, y + 4, 6, 3.5, 0, 0, 6.28); ctx.fill(); // 受け石
+      ctx.fillStyle = '#4a6a8a'; ctx.beginPath(); ctx.ellipse(x + 4, y + 3.5, 4, 2, 0, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#6a5a3a'; ctx.fillRect(x - 3, y - 2, 2, 8); ctx.fillRect(x + 1, y - 2, 2, 8); // 支え
+      ctx.save(); ctx.translate(x, y - 1); ctx.rotate(-0.35 + tilt);
+      ctx.fillStyle = '#8ab04a'; ctx.fillRect(-9, -2, 16, 4); ctx.fillStyle = '#6a9038'; ctx.fillRect(-9, -2, 16, 1); ctx.fillRect(-2, -2, 1, 4);
+      ctx.fillStyle = '#b8d880'; ctx.fillRect(6, -2, 1, 4);
+      ctx.restore();
+      if (s.wave > 0 && frame % 6 < 3 && fill < 0.9) { ctx.fillStyle = 'rgba(160,210,255,0.8)'; ctx.fillRect(x - 11, y - 8 + (frame % 6), 1, 2); }
+      ctx.fillStyle = '#6a9038'; ctx.fillRect(x - 13, y - 11, 5, 2); // かけい（水の出口）
+    }
     for (const e of air) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 9, e.r, e.r * 0.4, 0, 0, 6.28); ctx.fill(); }
     for (const e of air) drawEnemy(e);
     for (const q of s.shots) drawBee(q.x, q.y);

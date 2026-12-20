@@ -68,7 +68,7 @@ export const STAGES = [
     deco: [[3, 8, 'pond'], [11, 13, 'rock'], [17, 7, 'tree'], [24, 2, 'tree'], [12, 0, 'flower']],
   },
   {
-    id: 4, name: 'ぬかるみ畑', sub: 'つづら折り・親分が来る', dew: 220, waves: 16, hpMul: 1.2, theme: 'rain', boss: 'slug',
+    id: 4, name: 'ぬかるみ畑', shishi: [12, 2], sub: 'つづら折り・親分が来る', dew: 220, waves: 16, hpMul: 1.2, theme: 'rain', boss: 'slug',
     paths: [[[-1, 1], [23, 1], [23, 4], [2, 4], [2, 7], [23, 7], [23, 10], [2, 10], [2, 13], [24, 13]]],
     pool: [[0, 'aphid'], [1, 'snail'], [2, 'ant'], [4, 'cater'], [6, 'moth'], [9, 'beetle'], [10, 'pill']],
     deco: [[25, 6, 'rock'], [0, 9, 'pond'], [25, 15, 'flower']],
@@ -89,7 +89,7 @@ export const STAGES = [
     deco: [[5, 7, 'tree'], [20, 6, 'tree'], [24, 11, 'rock'], [1, 10, 'pond']],
   },
   {
-    id: 7, name: '夕暮れの収穫祭', sub: '三方から・最後になめくじ親分', dew: 280, waves: 20, hpMul: 1.35, theme: 'dusk', boss: 'slug',
+    id: 7, name: '夕暮れの収穫祭', shishi: [9, 5], sub: '三方から・最後になめくじ親分', dew: 280, waves: 20, hpMul: 1.35, theme: 'dusk', boss: 'slug',
     paths: [
       [[-1, 2], [7, 2], [7, 8], [13, 8], [13, 13], [18, 13], [18, 3], [23, 3], [23, 13], [26, 13]],
       [[-1, 13], [7, 13], [7, 8], [13, 8], [13, 13], [18, 13], [18, 3], [23, 3], [23, 13], [26, 13]],
@@ -108,7 +108,7 @@ export const STAGES = [
     deco: [[1, 12, 'tree'], [15, 7, 'pond'], [23, 9, 'rock'], [22, 13, 'tree'], [2, 2, 'flower'], [16, 0, 'tree']],
   },
   {
-    id: 9, name: '紅葉の山あい', sub: '上と左から・最後に女王バチ', dew: 340, waves: 20, hpMul: 1.15, theme: 'autumn', boss: 'queen',
+    id: 9, name: '紅葉の山あい', shishi: [13, 10], sub: '上と左から・最後に女王バチ', dew: 340, waves: 20, hpMul: 1.15, theme: 'autumn', boss: 'queen',
     paths: [
       [[4, -1], [4, 6], [10, 6], [10, 11], [17, 11], [17, 4], [22, 4], [22, 13], [26, 13]],
       [[-1, 13], [7, 13], [7, 11], [10, 11], [17, 11], [17, 4], [22, 4], [22, 13], [26, 13]],
@@ -126,6 +126,8 @@ export const ENDLESS = {
   deco: [[24, 4, 'tree'], [0, 8, 'pond'], [24, 8, 'rock'], [1, 13, 'flower'], [12, 15, 'flower'], [12, 0, 'tree']],
 };
 // 波を組み立てる（決まった手順なので毎回同じ）。H は波全体の体力の目安
+// ししおどし: shishi: [c, r] の庭に置く（そのマスには番人を置けない）。SHISHI_T ごとにカンと鳴り、近くの地上の虫を押しもどす
+export const SHISHI_T = 360, SHISHI_R = 52, SHISHI_PUSH = 28;
 export function makeWaves(st) {
   const waves = [];
   for (let w = 0; w < st.waves; w++) {
