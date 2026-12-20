@@ -1,5 +1,5 @@
 // main.js — 画面・操作・ループ・保存
-import { T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, ENEMIES, STAGES, upCost } from './data.js';
+import { BUDDIES, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, ENEMIES, STAGES, upCost } from './data.js';
 import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, canPlace, stats, stars, LIVES, castRain, RAIN_CD } from './sim.js';
 import { createRenderer, drawTower } from './render.js';
 import * as audio from './audio.js';
@@ -233,6 +233,9 @@ function hudUpdate() {
     if (S.yield) lines.push(`露 +${S.yield}（虫が来ているあいだ8秒ごと）`);
     if (S.rate) lines.push(`${(S.rate / 60).toFixed(1)}秒ごと`);
     lines.push(`範囲 ${Math.round(S.range / T * 10) / 10}マス`);
+    for (const b of selected.buddy || []) lines.push(`<span class="buddy">♪ ${b.name}: ${b.text}</span>`);
+    const can = BUDDIES.filter(b => b.who === selected.id && !(selected.buddy || []).includes(b));
+    for (const b of can) lines.push(`<span class="dim">となりに${TOWERS[b.need].name}で ${b.text}</span>`);
     html = `<div class="ttl">${d.name} <span class="lv">${'★'.repeat(lv)}</span></div><div class="st">${lines.join('<br>')}</div><div class="st dim">追い払った ${selected.kills}</div>`;
     $('sel-btns').classList.add('on');
     const uc = lv < 3 ? upCost(selected.id, lv) : 0;

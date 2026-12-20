@@ -62,6 +62,7 @@ const MAKE = {
   win: () => norm(mix(ring(mk(2.4), 523, BELL, 0.5, 0, 0.9), ring(mk(2.4), 659, BELL, 0.5, 0.15, 0.9), ring(mk(2.4), 784, BELL, 0.5, 0.3, 0.9), ring(mk(2.4), 1047, BELL, 0.5, 0.45, 1)), 0.42),
   lose: () => norm(mix(ring(mk(1.6), 196, BELL, 0.7, 0, 0.7), ring(mk(1.6), 147, BELL, 0.6, 0.3, 0.8)), 0.45),
   rain: () => { const d = mk(2.6); noise(d, 61, 1); lp(d, 3200); hp(d, 400); env(d, 0.25, 2.2, 1.3); const r = rng(62); for (let k = 0; k < 40; k++) { const t0 = Math.abs(r()) * 2.2, f = 1800 + Math.abs(r()) * 2400; sine(d, f, 0.25, t0, 0.012); } return norm(d, 0.3); },
+  buddy: () => norm(mix(ring(mk(0.7), 1047, GLASS, 0.5, 0, 0.2), ring(mk(0.7), 1568, GLASS, 0.45, 0.09, 0.2)), 0.2),
   dew: () => norm(mix(ring(mk(0.5), 1980, GLASS, 0.5, 0, 0.16), ring(mk(0.5), 2640, GLASS, 0.35, 0.05, 0.14)), 0.16),
   ok: () => norm(mix(ring(mk(0.5), 784, BELL, 0.6, 0, 0.2), ring(mk(0.5), 1175, BELL, 0.5, 0.06, 0.25)), 0.3),
 };

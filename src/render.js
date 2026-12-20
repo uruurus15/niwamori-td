@@ -82,6 +82,7 @@ export function createRenderer(canvas) {
       }
       case 'hit': texts.push({ x: e.x + (Math.random() - 0.5) * 6, y: e.y - 8, s: String(e.n), t: 0, life: e.big ? 34 : 28, c: e.big ? '#fff2a0' : '#d8ecff', big: e.big }); break;
       case 'rain': rainFlash = 40; for (let i = 0; i < 160; i++) P({ x: Math.random() * 416, y: OY - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(190,215,255,0.7)', size: 1, rain: true }); for (let i = 0; i < 30; i++) P({ ring: true, x: Math.random() * 416, y: OY + Math.random() * 256, size: 1, grow: 0.35, life: 30 + Math.random() * 30, color: 'rgba(220,235,255,0.7)' }); break;
+      case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
       case 'dew': texts.push({ x: e.x, y: e.y - 10, s: '+' + e.n, t: 0, life: 44, c: '#9fe0ff' }); for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y - 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 26, color: '#bfe8ff', size: 1 }); P({ ring: true, x: e.x, y: e.y - 2, size: 3, grow: 0.6, life: 16, color: 'rgba(160,210,255,0.9)' }); break;
       case 'leak': goalShake = 20; texts.push({ x: e.x, y: e.y - 8, s: '-' + e.n, t: 0, life: 50, c: '#ff7070' }); break;
       case 'place': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.8, life: 20, color: '#c8b088' }); break;
@@ -133,6 +134,12 @@ export function createRenderer(canvas) {
     // 地面の虫 → 番人 → 飛ぶ虫
     const ground = s.enemies.filter(e => !e.fly), air = s.enemies.filter(e => e.fly);
     for (const e of ground) drawEnemy(e);
+    // となり効果の結び目
+    for (const t of s.towers) for (const b of t.buddy || []) for (const o of s.towers) if (o.id === b.need && Math.abs(o.c - t.c) <= 1 && Math.abs(o.r - t.r) <= 1) {
+      const k = 0.55 + 0.25 * Math.sin(frame * 0.08 + t.uid);
+      ctx.strokeStyle = `rgba(255,240,150,${k})`; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(t.x, t.y + 3); ctx.lineTo(o.x, o.y + 3); ctx.stroke(); ctx.setLineDash([]);
+      const mx = (t.x + o.x) / 2, my = (t.y + o.y) / 2 + 3; ctx.fillStyle = `rgba(255,240,150,${Math.min(1, k + 0.3)})`; ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
+    }
     const tw = [...s.towers].sort((a, b) => a.y - b.y);
     for (const t of tw) drawTower(ctx, t, frame, t === sel);
     for (const e of air) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 9, e.r, e.r * 0.4, 0, 0, 6.28); ctx.fill(); }

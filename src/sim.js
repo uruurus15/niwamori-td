@@ -1,5 +1,5 @@
 // sim.js — タワーディフェンスの中身（60Hz 固定・DOM 非依存）
-import { T, COLS, ROWS, OX, OY, TOWERS, LV, ENEMIES, STAGES, makeWaves, waveHp, waveBonus, upCost } from './data.js';
+import { BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, LV, ENEMIES, STAGES, makeWaves, waveHp, waveBonus, upCost } from './data.js';
 
 export const LIVES = 20;
 
@@ -54,6 +54,9 @@ export function place(s, id, c, r) {
   const p = tileCenter(c, r);
   const t = { uid: s.uid++, id, c, r, x: p.x, y: p.y, lv: 1, cd: 10, mode: 'first', invested: d.cost, ang: -Math.PI / 2, anim: 0, kills: 0, dmgDone: 0 };
   s.towers.push(t); s.grid[r][c] = 3;
+  const before = new Set(s.towers.filter(o => (o.buddy || []).length).map(o => o.uid + ':' + o.buddy.length));
+  relink(s);
+  for (const o of s.towers) if ((o.buddy || []).length && !before.has(o.uid + ':' + o.buddy.length)) { fx(s, 'buddy', { x: o.x, y: o.y, name: o.buddy[o.buddy.length - 1].name }); snd(s, 'buddy'); }
   snd(s, 'place'); fx(s, 'place', { x: p.x, y: p.y });
   return t;
 }
@@ -68,7 +71,7 @@ export function upgrade(s, t) {
 export function sellValue(t) { return Math.floor(t.invested * 0.7); }
 export function sell(s, t) {
   s.dew += sellValue(t);
-  s.towers = s.towers.filter(o => o !== t); s.grid[t.r][t.c] = 0;
+  s.towers = s.towers.filter(o => o !== t); s.grid[t.r][t.c] = 0; relink(s);
   snd(s, 'sell'); fx(s, 'sell', { x: t.x, y: t.y });
 }
 export function cycleMode(t) { const m = ['first', 'strong', 'last']; t.mode = m[(m.indexOf(t.mode) + 1) % m.length]; }
@@ -93,11 +96,19 @@ function startWave(s) {
   snd(s, w === s.waves.length - 1 && s.st.boss ? 'boss' : 'wave');
   fx(s, 'wave', { n: s.wave, boss: w === s.waves.length - 1 && !!s.st.boss });
 }
+// となり効果を結び直す（置く・売るたびに）
+export function relink(s) {
+  for (const t of s.towers) {
+    t.buddy = [];
+    for (const b of BUDDIES) if (b.who === t.id && s.towers.some(o => o !== t && o.id === b.need && Math.abs(o.c - t.c) <= 1 && Math.abs(o.r - t.r) <= 1)) t.buddy.push(b);
+  }
+}
+export function buddyMul(t, k) { let m = 1; for (const b of t.buddy || []) if (b[k]) m *= b[k]; return m; }
 export function stats(t) {
   const d = TOWERS[t.id], i = t.lv - 1;
   return {
-    range: d.range * LV.range[i], rate: d.rate ? Math.round(d.rate * LV.rate[i]) : 0,
-    dmg: d.dmg ? d.dmg * LV.dmg[i] : 0, yield: d.yield ? d.yield[i] : 0, dps: d.dps ? d.dps * LV.dmg[i] : 0, slow: d.slow ? LV.slow[i] : 0,
+    range: d.range * LV.range[i] * buddyMul(t, 'range'), rate: d.rate ? Math.round(d.rate * LV.rate[i] * buddyMul(t, 'rate')) : 0,
+    dmg: d.dmg ? d.dmg * LV.dmg[i] * buddyMul(t, 'dmg') : 0, yield: d.yield ? d.yield[i] : 0, dps: d.dps ? d.dps * LV.dmg[i] * buddyMul(t, 'dps') : 0, slow: d.slow ? LV.slow[i] : 0,
     splash: d.splash ? d.splash * (1 + 0.1 * i) : 0,
   };
 }
