@@ -220,7 +220,7 @@ window.addEventListener('keydown', e => {
   audio.unlock();
   if (mode === 'play' && s) {
     const k = e.code;
-    if (/^Digit[1-7]$/.test(k)) { toggleBuild(TOWER_KEYS[+k.slice(5) - 1]); e.preventDefault(); return; }
+    if (/^Digit[1-8]$/.test(k)) { toggleBuild(TOWER_KEYS[+k.slice(5) - 1]); e.preventDefault(); return; }
     if (k === 'Escape') { if (build || selected) { build = null; selected = null; } else show('pause'); e.preventDefault(); return; }
     if (k === 'Space' || k === 'KeyN') { doCall(); e.preventDefault(); return; }
     if (k === 'KeyF') { cycleSpeed(); return; }
@@ -303,6 +303,7 @@ function hudUpdate() {
     if (S.dmg) lines.push(`威力 ${Math.round(S.dmg)}${d.splash ? '（まわりも）' : ''}`);
     if (S.dps) lines.push(`毒 毎秒${Math.round(S.dps)}`);
     if (S.slow) lines.push(`遅くする ${Math.round(S.slow * 100)}%`);
+    if (S.web) lines.push(`糸で ${Math.round(S.web * 100)}% 遅く・${(S.webT / 60).toFixed(1)}秒`);
     if (S.yield) lines.push(`露 +${S.yield}（虫が来ているあいだ8秒ごと）`);
     if (S.rate) lines.push(`${(S.rate / 60).toFixed(1)}秒ごと`);
     lines.push(`範囲 ${Math.round(S.range / T * 10) / 10}マス`);
@@ -315,7 +316,7 @@ function hudUpdate() {
     $('b-up').innerHTML = lv < 3 ? `強化 <i class="drop"></i>${uc} <small>U</small>` : '最大';
     $('b-up').disabled = lv >= 3 || s.dew < uc;
     $('b-sell').innerHTML = `売る +${sellValue(selected)} <small>S</small>`;
-    $('b-mode').style.display = d.kind === 'aura' || d.kind === 'poison' ? 'none' : '';
+    $('b-mode').style.display = d.kind === 'aura' || d.kind === 'poison' || d.kind === 'web' ? 'none' : '';
     $('b-mode').innerHTML = `狙い：${MODE_NAME[selected.mode]} <small>T</small>`;
   } else {
     selected = null;

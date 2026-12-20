@@ -70,6 +70,7 @@ export function createRenderer(canvas) {
   function onFx(s, e) {
     switch (e.t) {
       case 'slash': lines.push({ kind: 'slash', x: e.x, y: e.y, ang: e.ang, r: e.r, life: 9, t: 0 }); break;
+      case 'web': lines.push({ kind: 'web', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0 }); break;
       case 'tongue': lines.push({ kind: 'tongue', x: e.x, y: e.y - 2, x2: e.x2, y2: e.y2, life: 7, t: 0 }); break;
       case 'beam': lines.push({ kind: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0, w: 1 + e.lv }); for (let i = 0; i < 5; i++) P({ x: e.x2, y: e.y2, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 14, color: '#fff2a0' }); break;
       case 'sting': P({ ring: true, x: e.x, y: e.y, size: e.r * 0.5, grow: 1.2, life: 10, color: '#ffd040' }); for (let i = 0; i < 6; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 12, color: '#ffe080' }); break;
@@ -296,6 +297,10 @@ export function createRenderer(canvas) {
       }
     }
     ctx.restore();
+    if (e.web > 0) { // 糸がからまっている
+      ctx.strokeStyle = 'rgba(235,235,250,0.75)'; ctx.lineWidth = 1; const rr = (e.r || 5) + 2;
+      ctx.beginPath(); ctx.arc(X, Y - 1, rr, 0, 6.28); ctx.moveTo(X - rr, Y - 1); ctx.lineTo(X + rr, Y - 1); ctx.moveTo(X, Y - 1 - rr); ctx.lineTo(X, Y - 1 + rr); ctx.moveTo(X - rr * 0.7, Y - 1 - rr * 0.7); ctx.lineTo(X + rr * 0.7, Y - 1 + rr * 0.7); ctx.stroke();
+    }
     if (e.poison > 0 && frame % 10 === 0) P({ x: X + (Math.random() - 0.5) * 6, y: Y - 2, vy: -0.4, life: 16, color: 'rgba(200,120,240,0.8)', size: 1 });
     if (e.slowNow > 0 && frame % 14 === 0) P({ x: X + (Math.random() - 0.5) * 6, y: Y + 2, vy: 0.1, life: 14, color: '#e8d090', size: 1 });
     if (e.hp < e.maxHp) {
@@ -313,6 +318,11 @@ export function createRenderer(canvas) {
   function drawLine(l) {
     const k = 1 - l.t / l.life;
     if (l.kind === 'slash') { const k = 1 - l.t / l.life; ctx.strokeStyle = `rgba(230,255,200,${0.85 * k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(l.x, l.y, l.r * (0.7 + 0.3 * (1 - k)), l.ang - 1.1, l.ang + 1.1); ctx.stroke(); ctx.lineWidth = 1; return; }
+    if (l.kind === 'web') {
+      const ext = Math.min(1, l.t / 4), x2 = l.x + (l.x2 - l.x) * ext, y2 = l.y + (l.y2 - l.y) * ext, a = 1 - l.t / l.life;
+      ctx.strokeStyle = `rgba(240,240,255,${0.9 * a})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(x2, y2); ctx.stroke();
+      if (ext >= 1) { ctx.beginPath(); for (let i = 0; i < 6; i++) { const q = i * 1.047; ctx.moveTo(x2, y2); ctx.lineTo(x2 + Math.cos(q) * 6, y2 + Math.sin(q) * 6); } ctx.stroke(); }
+    }
     if (l.kind === 'tongue') {
       const ext = l.t < 3 ? l.t / 3 : 1 - (l.t - 3) / (l.life - 3);
       const x2 = l.x + (l.x2 - l.x) * ext, y2 = l.y + (l.y2 - l.y) * ext;
@@ -417,6 +427,21 @@ export function drawTower(ctx, t, frame, sel) {
       const dy = Math.sin(frame * 0.08 + X) * 0.8;
       ctx.fillStyle = `rgba(190,230,255,${0.7 + 0.3 * pulse})`; ctx.beginPath(); ctx.arc(X + 5, Y - 1 + dy, 1.6 + pulse, 0, 6.28); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.fillRect(X + 4, Y - 2 + Math.round(dy), 1, 1);
+      break;
+    }
+    case 'kumo': { // 小さな巣の上のクモ
+      ctx.strokeStyle = 'rgba(230,230,245,0.8)'; ctx.lineWidth = 0.6; ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const q = i * 1.047; ctx.moveTo(X, Y - 2); ctx.lineTo(X + Math.cos(q) * 8, Y - 2 + Math.sin(q) * 7); }
+      for (const rr of [3.5, 6.5]) { for (let i = 0; i <= 6; i++) { const q = i * 1.047, px = X + Math.cos(q) * rr, py = Y - 2 + Math.sin(q) * rr * 0.88; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } }
+      ctx.stroke();
+      const bob = an > 6 ? -1 : 0;
+      ctx.fillStyle = t.lv >= 3 ? '#4a2a5a' : '#2a2a34';
+      ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1; ctx.beginPath();
+      for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const ly = Y - 3 + k * 1.3 + bob; ctx.moveTo(X + sx * 1.5, ly); ctx.lineTo(X + sx * 4, ly - 1.5 + k); ctx.lineTo(X + sx * 5, ly + 1 + k * 0.5); }
+      ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(X, Y - 1 + bob, 2.4, 3, 0, 0, 6.28); ctx.fill(); ctx.beginPath(); ctx.arc(X, Y - 4.5 + bob, 1.7, 0, 6.28); ctx.fill();
+      ctx.fillStyle = t.lv >= 2 ? '#ffd040' : '#e04040'; ctx.fillRect(X - 1, Y - 1 + bob, 2, 2);
+      ctx.fillStyle = '#fff'; ctx.fillRect(X - 1, Y - 5 + bob, 1, 1); ctx.fillRect(X + 0.5, Y - 5 + bob, 1, 1);
       break;
     }
     case 'lens': {

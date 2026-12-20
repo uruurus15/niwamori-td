@@ -11,6 +11,7 @@ export const TOWERS = {
   mush:  { name: '毒キノコ', desc: '胞子でまわりを毒にする。殻を通す', cost: 90, range: 42, rate: 70, dps: 13, dur: 150, air: false, kind: 'poison', color: '#b060d0' },
   tsuyu: { name: '露草', desc: '虫が来ているあいだ、露を少しずつ集める。攻撃はしない', cost: 70, range: 0, rate: 480, yield: [7, 11, 16], air: false, kind: 'farm', color: '#5a8ae8' },
   kama:  { name: 'カマキリ', desc: '近くの地の虫を2匹まとめて斬る。弱った虫（体力2割以下）はひと太刀', cost: 85, range: 38, rate: 44, dmg: 22, air: false, kind: 'slash', execute: 0.2, color: '#8ac840' },
+  kumo:  { name: 'クモ', desc: '糸を飛ばして虫をしばらく遅くする。飛ぶ虫にも届く', cost: 75, range: 52, rate: 56, dmg: 4, web: 0.36, webT: 95, air: true, kind: 'web', color: '#d8d8e8' },
   lens:  { name: 'ひまわり', desc: '日の光を集めて遠くを焼く。殻を通す', cost: 150, range: 104, rate: 90, dmg: 70, air: true, kind: 'beam', pierce: true, color: '#ffd84a' },
 };
 // となり効果: [強くなる番人, となりに要る番人, 名前, 効き目]
@@ -19,10 +20,11 @@ export const BUDDIES = [
   { who: 'mush', need: 'tsuyu', name: '湿ったキノコ', text: '毒 +30%', dps: 1.3 },
   { who: 'hive', need: 'lens', name: '花のそばのハチ', text: '20%早く飛ぶ', rate: 0.8 },
   { who: 'scare', need: 'mush', name: 'くさいかかし', text: '範囲 +25%', range: 1.25 },
+  { who: 'kumo', need: 'scare', name: 'かかしの巣', text: '糸が 40% 長くもつ', webT: 1.4 },
   { who: 'lens', need: 'frog', name: 'カエルの見張り', text: '範囲 +12%', range: 1.12 },
   { who: 'kama', need: 'scare', name: 'かかしの陰のカマキリ', text: '威力 +30%', dmg: 1.3 },
 ];
-export const TOWER_KEYS = ['frog', 'hive', 'scare', 'mush', 'lens', 'tsuyu', 'kama'];
+export const TOWER_KEYS = ['frog', 'hive', 'scare', 'mush', 'lens', 'tsuyu', 'kama', 'kumo'];
 export const LV = { dmg: [1, 1.65, 2.6], range: [1, 1.12, 1.25], rate: [1, 0.88, 0.76], slow: [0.42, 0.52, 0.62] };
 export function upCost(id, lv) { const c = TOWERS[id].cost; return lv === 1 ? Math.round(c * 0.8) : lv === 2 ? Math.round(c * 1.45) : 0; }
 

@@ -127,6 +127,7 @@ export function stats(t) {
     range: d.range * LV.range[i] * buddyMul(t, 'range') * (t.sun ? SUN_MUL : 1), rate: d.rate ? Math.round(d.rate * LV.rate[i] * buddyMul(t, 'rate')) : 0,
     dmg: d.dmg ? d.dmg * LV.dmg[i] * buddyMul(t, 'dmg') * (t.sun ? SUN_MUL : 1) : 0, yield: d.yield ? Math.round(d.yield[i] * (t.sun ? SUN_FARM : 1)) : 0, dps: d.dps ? d.dps * LV.dmg[i] * buddyMul(t, 'dps') * (t.sun ? SUN_MUL : 1) : 0, slow: d.slow ? LV.slow[i] : 0,
     splash: d.splash ? d.splash * (1 + 0.1 * i) : 0,
+    web: d.web ? d.web + 0.07 * i : 0, webT: d.webT ? Math.round(d.webT * (1 + 0.3 * i) * buddyMul(t, 'webT')) : 0,
   };
 }
 
@@ -143,7 +144,7 @@ export function step(s) {
   // 虫
   if (s.rainCd > 0 && !s.firstWait) s.rainCd--;
   if (s.rainT > 0) s.rainT--;
-  for (const e of s.enemies) { e.slowNow = s.rainT > 0 ? (e.boss ? 0.2 : 0.4) : 0; }
+  for (const e of s.enemies) { e.slowNow = s.rainT > 0 ? (e.boss ? 0.2 : 0.4) : 0; if (e.web > 0) { e.web--; e.slowNow = Math.max(e.slowNow, e.boss ? e.webK * 0.5 : e.webK); } }
   for (const t of s.towers) if (TOWERS[t.id].kind === 'aura') {
     const S = stats(t);
     let any = false;
@@ -180,7 +181,7 @@ export function step(s) {
     if (t.anim > 0) t.anim--;
     if (t.cd > 0) { t.cd--; continue; }
     const S = stats(t);
-    const tg = target(s, t, S.range, d.air);
+    const tg = d.kind === 'web' ? webTarget(s, t, S.range) : target(s, t, S.range, d.air);
     if (!tg) continue;
     t.ang = Math.atan2(tg.y - t.y, tg.x - t.x);
     t.cd = S.rate; t.anim = 12;
@@ -194,6 +195,7 @@ export function step(s) {
       }
       fx(s, 'slash', { x: t.x, y: t.y, ang: t.ang, r: S.range }); snd(s, 'slash');
     }
+    else if (d.kind === 'web') { damage(s, tg, S.dmg, t, true); tg.web = S.webT; tg.webK = Math.max(tg.web > 0 ? tg.webK || 0 : 0, S.web); fx(s, 'web', { x: t.x, y: t.y - 3, x2: tg.x, y2: tg.y }); snd(s, 'tongue'); }
     else if (d.kind === 'splash') { s.shots.push({ x: t.x, y: t.y - 4, tx: tg.x, ty: tg.y, tgt: tg, dmg: S.dmg, splash: S.splash, from: t, sp: 2.8 }); snd(s, 'buzz'); }
     else if (d.kind === 'poison') {
       let n = 0;
@@ -217,6 +219,16 @@ export function step(s) {
   if (!s.over && s.wave >= s.waves.length && !s.spawnQ.length && !s.enemies.length) { s.over = 'win'; snd(s, 'win'); }
 }
 
+// クモ: まだ糸のついていない虫から、いちばん先にいるものを狙う
+function webTarget(s, t, range) {
+  let best = null, bv = -Infinity;
+  for (const e of s.enemies) {
+    if (e.dead || Math.hypot(e.x - t.x, e.y - t.y) > range + e.r) continue;
+    const v = e.d - (e.web > 20 ? 10000 : 0) + (e.fly ? 30 : 0);
+    if (v > bv) { bv = v; best = e; }
+  }
+  return best;
+}
 function target(s, t, range, air) {
   let best = null, bv = -Infinity;
   for (const e of s.enemies) {
