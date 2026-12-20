@@ -82,7 +82,7 @@ export function upgrade(s, t) {
   const c = upCost(t.id, t.lv);
   if (s.dew < c) { snd(s, 'no'); return false; }
   s.dew -= c; s.spent += c; t.invested += c; t.lv++;
-  snd(s, 'upgrade'); fx(s, 'upgrade', { x: t.x, y: t.y });
+  snd(s, 'upgrade'); fx(s, 'upgrade', { x: t.x, y: t.y, lv: t.lv });
   return true;
 }
 export function sellValue(t) { return Math.floor(t.invested * 0.7); }

@@ -96,7 +96,7 @@ export function createRenderer(canvas) {
       case 'dew': texts.push({ x: e.x, y: e.y - 10, s: '+' + e.n, t: 0, life: 44, c: '#9fe0ff' }); for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y - 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 26, color: '#bfe8ff', size: 1 }); P({ ring: true, x: e.x, y: e.y - 2, size: 3, grow: 0.6, life: 16, color: 'rgba(160,210,255,0.9)' }); break;
       case 'leak': goalShake = 20; texts.push({ x: e.x, y: e.y - 8, s: '-' + e.n, t: 0, life: 50, c: '#ff7070' }); break;
       case 'place': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.8, life: 20, color: '#c8b088' }); break;
-      case 'upgrade': for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); break;
+      case 'upgrade': for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); if (e.lv >= 3) for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; P({ x: e.x, y: e.y + 2, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 0.7 - 0.3, life: 34, color: i % 2 ? '#ffd040' : '#fff8d0', size: 1.5 }); } break;
       case 'sell': for (let i = 0; i < 10; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 20, color: '#9fe0ff' }); break;
     }
   }
@@ -392,6 +392,13 @@ export function createRenderer(canvas) {
 // 番人の絵（ボタンの絵にも使う）
 export function drawTower(ctx, t, frame, sel) {
   const X = Math.round(t.x), Y = Math.round(t.y), an = t.anim || 0;
+  if (t.lv >= 3) { // いちばん上まで育てた番人: 足もとに金の輪、まわりに光の粒
+    const pu = 0.5 + Math.sin(frame * 0.06 + t.uid) * 0.5;
+    const gr = ctx.createRadialGradient(X, Y + 2, 2, X, Y + 2, 14); gr.addColorStop(0, 'rgba(255,220,110,' + (0.28 + pu * 0.14) + ')'); gr.addColorStop(1, 'rgba(255,220,110,0)');
+    ctx.fillStyle = gr; ctx.fillRect(X - 14, Y - 12, 28, 28);
+    ctx.strokeStyle = 'rgba(255,214,90,' + (0.55 + pu * 0.3) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(X, Y + 5, 9, 3.2, 0, 0, 6.28); ctx.stroke();
+    for (let i = 0; i < 3; i++) { const a = frame * 0.03 + i * 2.09 + t.uid, k = (frame * 0.5 + i * 13 + t.uid * 7) % 40; ctx.fillStyle = 'rgba(255,240,170,' + (1 - k / 40) + ')'; ctx.fillRect(Math.round(X + Math.cos(a) * 8), Math.round(Y + 3 - k * 0.45), 1, 1); }
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(X, Y + 5, 7, 2.5, 0, 0, 6.28); ctx.fill();
   switch (t.id) {
     case 'kama': {
