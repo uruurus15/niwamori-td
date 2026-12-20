@@ -99,3 +99,11 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 
 .stage.endless { border-left-color: #ffb040; } .stage.endless .no { color: #ffb040; }
 .bigstars.endless { color: #ffe070; font-size: 2em; }
+
+#nextw { display: flex; gap: 0.3em; align-items: center; margin-left: 0.6em; font-size: 0.78em; white-space: nowrap; overflow: hidden; }
+#nextw small { opacity: 0.7; margin-right: 0.1em; }
+#nextw .nw { padding: 0.05em 0.45em; border-radius: 999px; background: rgba(40,60,30,0.75); border: 1px solid #6a8a50; }
+#nextw .nw b { margin-left: 0.15em; color: #ffe8a0; }
+#nextw .nw.fly { border-color: #80b8e8; background: rgba(30,50,80,0.75); }
+#nextw .nw.hard { border-color: #b0a090; background: rgba(60,50,40,0.8); }
+#nextw .nw.boss { border-color: #ff7060; background: rgba(90,30,24,0.85); }

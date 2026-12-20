@@ -233,7 +233,20 @@ function handleFx(e) {
 }
 
 let lastHud = '';
+// 次の波の中身（変わったときだけ書き直す）
+let nextKey = '';
+function nextWaveInfo() {
+  const el = $('nextw');
+  const g = s.wave < s.waves.length ? s.waves[s.wave] : null;
+  const key = g ? s.wave + ':' + s.st.id : 'none';
+  if (key === nextKey) return; nextKey = key;
+  if (!g) { el.innerHTML = ''; return; }
+  const cnt = {};
+  for (const x of g) cnt[x.id] = (cnt[x.id] || 0) + x.n;
+  el.innerHTML = '<small>次</small>' + Object.entries(cnt).map(([id, n]) => { const e = ENEMIES[id]; const tag = e.boss ? 'boss' : e.fly ? 'fly' : e.armor >= 3 ? 'hard' : ''; return `<span class="nw ${tag}" title="${e.name}${e.fly ? '（飛ぶ）' : ''}${e.armor ? '（かたい ' + e.armor + '）' : ''}">${e.name}<b>×${n}</b></span>`; }).join('');
+}
 function hudUpdate() {
+  nextWaveInfo();
   $('dew').textContent = s.dew;
   $('lives').textContent = s.lives;
   $('wavec').textContent = s.st.endless ? `${s.wave}` : `${Math.min(s.wave, s.waves.length)} / ${s.waves.length}`;
