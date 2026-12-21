@@ -25,7 +25,7 @@ export function newGame(stageIdx) {
   const st = stageIdx === -1 ? ENDLESS : STAGES[stageIdx];
   const s = {
     stage: stageIdx, st, f: 0, lives: LIVES, dew: st.dew, waves: makeWaves(st), wave: 0, cd: 60 * 30, firstWait: true,
-    spawnQ: [], enemies: [], towers: [], shots: [], fx: [], over: null, kills: 0, leaks: 0, uid: 1, spent: 0, rainCd: RAIN_FIRST, rainT: 0, rains: 0, sunCd: SUN_FIRST, sunT: 0, suns: 0,
+    spawnQ: [], enemies: [], towers: [], stinks: [], shots: [], fx: [], over: null, kills: 0, leaks: 0, uid: 1, spent: 0, rainCd: RAIN_FIRST, rainT: 0, rains: 0, sunCd: SUN_FIRST, sunT: 0, suns: 0,
   };
   s.paths = st.paths.map(buildPath);
   // マスの状態: 0 空き 1 道 2 飾り 3 番人
@@ -125,6 +125,7 @@ export function relink(s) {
 }
 export function buddyMul(t, k) { let m = 1; for (const b of t.buddy || []) if (b[k]) m *= b[k]; return m; }
 // 名人: その番人が追い払った数で位が上がり、攻撃が上がる（VET の数で 名人・達人）
+export const STINK_T = 240, STINK_R = 30; // カメムシの雲: STINK_T フレーム残り、半径 STINK_R の番人は2フレームに1度しか手が進まない
 export const VET = [30, 100], VET_MUL = [1, 1.08, 1.15], VET_NAME = ['', '名人', '達人'];
 export const vetRank = t => (t.kills || 0) >= VET[1] ? 2 : (t.kills || 0) >= VET[0] ? 1 : 0;
 export function stats(t) {
@@ -211,6 +212,10 @@ export function step(s) {
   const busy = s.enemies.length > 0 || s.spawnQ.length > 0;
   // 風鈴: 範囲の中の攻める番人の間隔を chime 倍に（いちばん強い1つだけ効く）
   for (const t of s.towers) t.chime = 1;
+  // カメムシの雲
+  for (const k of s.stinks || []) k.t--;
+  if (s.stinks) s.stinks = s.stinks.filter(k => k.t > 0);
+  for (const t of s.towers) { t.stunk = false; for (const k of s.stinks || []) if (Math.hypot(t.x - k.x, t.y - k.y) <= STINK_R + 6) { t.stunk = true; break; } }
   for (const b of s.towers) if (TOWERS[b.id].kind === 'buff') {
     const R = stats(b).range, k = TOWERS[b.id].chime[b.lv - 1];
     for (const t of s.towers) { const kd = TOWERS[t.id].kind; if (t !== b && kd !== 'buff' && kd !== 'farm' && kd !== 'aura' && Math.hypot(t.x - b.x, t.y - b.y) <= R + 2) t.chime = Math.min(t.chime, k); }
@@ -220,12 +225,12 @@ export function step(s) {
     const d = TOWERS[t.id];
     if (d.kind === 'farm') { // 露草: 波のあいだだけ露を集める
       if (t.anim > 0) t.anim--;
-      if (busy && --t.cd <= 0) { t.cd = d.rate; const y = Math.round(d.yield[t.lv - 1] * (t.sun ? SUN_FARM : 1)); s.dew += y; s.farmed = (s.farmed || 0) + y; t.anim = 24; fx(s, 'dew', { x: t.x, y: t.y, n: y }); snd(s, 'dew'); }
+      if (busy && !(t.stunk && s.f % 2) && --t.cd <= 0) { t.cd = d.rate; const y = Math.round(d.yield[t.lv - 1] * (t.sun ? SUN_FARM : 1)); s.dew += y; s.farmed = (s.farmed || 0) + y; t.anim = 24; fx(s, 'dew', { x: t.x, y: t.y, n: y }); snd(s, 'dew'); }
       continue;
     }
     if (d.kind === 'aura' || d.kind === 'buff') continue;
     if (t.anim > 0) t.anim--;
-    if (t.cd > 0) { t.cd--; continue; }
+    if (t.cd > 0) { if (!(t.stunk && s.f % 2)) t.cd--; continue; }
     const S = stats(t);
     const tg = d.kind === 'web' ? webTarget(s, t, S.range) : target(s, t, S.range, d.air);
     if (!tg) continue;
@@ -314,6 +319,7 @@ function damage(s, e, amt, by, pierce, quiet) {
     if (s.f - (s.lastKillF ?? -99) <= 12) s.multiN++; else s.multiN = 1;
     s.lastKillF = s.f;
     if ([3, 5, 8, 12].includes(s.multiN)) { s.dew += s.multiN; s.bestMulti = Math.max(s.bestMulti || 0, s.multiN); fx(s, 'multi', { x: e.x, y: e.y, n: s.multiN }); snd(s, 'buddy'); }
+    if (E.stink) { s.stinks.push({ x: e.x, y: e.y, t: STINK_T }); fx(s, 'stink', { x: e.x, y: e.y }); snd(s, 'spore'); }
     if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
     // 大きな露の玉が落ちることがある（7%・親分は必ず）。マウスでなぞると拾える
     const hh = ((s.kills * 2654435761) ^ (s.wave * 40503)) >>> 0;

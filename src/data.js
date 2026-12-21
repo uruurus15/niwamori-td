@@ -40,6 +40,7 @@ export const ENEMIES = {
   beetle: { name: 'カブトムシ', hp: 190, spd: 0.3, armor: 7, dew: 14, r: 7 },
   kera:   { name: 'ケラ', hp: 26, spd: 0.58, dew: 5, r: 5, burrow: true },
   batta:  { name: 'バッタ', hp: 42, spd: 0.4, dew: 5, r: 5, hop: true }, // ときどき大きく跳ぶ。跳んでいる間は宙＝空に届く番人しか当たらない
+  kame:   { name: 'カメムシ', hp: 34, spd: 0.52, dew: 6, r: 5, stink: true }, // 倒すとくさい雲を残す。雲の中の番人は手が遅くなる
   tento:  { name: 'テントウムシ', hp: 36, spd: 0.5, dew: 5, r: 5, heal: true }, // まわりの虫をときどき治す
   hachi:  { name: 'ハチ', hp: 20, spd: 1.05, fly: true, dew: 4, r: 4 },
   gold:   { name: '金色のチョウ', hp: 40, spd: 1.25, fly: true, dew: 45, r: 5, leak: 0, bonusBug: true },
@@ -89,7 +90,7 @@ export const STAGES = [
       [[-1, 2], [10, 2], [10, 7], [12, 7], [12, 11], [20, 11], [20, 14], [3, 14]],
       [[26, 2], [15, 2], [15, 7], [12, 7], [12, 11], [20, 11], [20, 14], [3, 14]],
     ],
-    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [6, 'pill'], [8, 'beetle'], [6, 'kera'], [9, 'tento'], [7, 'batta']],
+    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [6, 'pill'], [8, 'beetle'], [6, 'kera'], [9, 'tento'], [8, 'kame'], [7, 'batta']],
     deco: [[5, 7, 'tree'], [20, 6, 'tree'], [24, 11, 'rock'], [1, 10, 'pond']],
   },
   {
@@ -99,7 +100,7 @@ export const STAGES = [
       [[-1, 13], [7, 13], [7, 8], [13, 8], [13, 13], [18, 13], [18, 3], [23, 3], [23, 13], [26, 13]],
       [[11, -1], [11, 4], [7, 4], [7, 8], [13, 8], [13, 13], [18, 13], [18, 3], [23, 3], [23, 13], [26, 13]],
     ],
-    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [6, 'pill'], [7, 'beetle'], [6, 'kera'], [10, 'tento'], [7, 'batta']],
+    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [6, 'pill'], [7, 'beetle'], [6, 'kera'], [10, 'tento'], [9, 'kame'], [7, 'batta']],
     deco: [[2, 6, 'pond'], [15, 15, 'rock'], [25, 1, 'tree'], [24, 14, 'flower'], [3, 10, 'flower'], [10, 11, 'tree']],
   },
   {
@@ -108,7 +109,7 @@ export const STAGES = [
       [[-1, 7], [5, 7], [5, 2], [12, 2], [12, 12], [19, 12], [19, 4], [26, 4]],
       [[23, 16], [23, 14], [9, 14], [9, 12], [12, 12], [19, 12], [19, 4], [26, 4]],
     ],
-    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [7, 'pill'], [10, 'beetle'], [6, 'kera'], [10, 'tento'], [7, 'batta']],
+    pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [3, 'snail'], [5, 'cater'], [7, 'pill'], [10, 'beetle'], [6, 'kera'], [10, 'tento'], [9, 'kame'], [7, 'batta']],
     deco: [[1, 12, 'tree'], [15, 7, 'pond'], [23, 9, 'rock'], [22, 13, 'tree'], [2, 2, 'flower'], [16, 0, 'tree']],
   },
   {
@@ -117,7 +118,7 @@ export const STAGES = [
       [[4, -1], [4, 6], [10, 6], [10, 11], [17, 11], [17, 4], [22, 4], [22, 13], [26, 13]],
       [[-1, 13], [7, 13], [7, 11], [10, 11], [17, 11], [17, 4], [22, 4], [22, 13], [26, 13]],
     ],
-    pool: [[0, 'aphid'], [1, 'ant'], [2, 'hachi'], [3, 'snail'], [5, 'cater'], [7, 'pill'], [9, 'moth'], [11, 'beetle'], [6, 'kera'], [10, 'tento'], [7, 'batta']],
+    pool: [[0, 'aphid'], [1, 'ant'], [2, 'hachi'], [3, 'snail'], [5, 'cater'], [7, 'pill'], [9, 'moth'], [11, 'beetle'], [6, 'kera'], [10, 'tento'], [9, 'kame'], [7, 'batta']],
     deco: [[1, 2, 'tree'], [13, 7, 'pond'], [24, 8, 'rock'], [1, 9, 'tree'], [19, 1, 'flower'], [13, 14, 'tree']],
   },
   {
@@ -127,7 +128,7 @@ export const STAGES = [
       [[12, 16], [12, 13], [15, 13], [15, 7], [21, 7], [21, 11], [26, 11]],
       [[18, -1], [18, 3], [11, 3], [11, 7], [15, 7], [21, 7], [21, 11], [26, 11]],
     ],
-    pool: [[0, 'aphid'], [1, 'snail'], [2, 'ant'], [3, 'moth'], [4, 'cater'], [6, 'pill'], [8, 'tento'], [9, 'kera'], [10, 'batta'], [12, 'beetle']],
+    pool: [[0, 'aphid'], [1, 'snail'], [2, 'ant'], [3, 'moth'], [4, 'cater'], [6, 'pill'], [8, 'tento'], [8, 'kame'], [9, 'kera'], [10, 'batta'], [12, 'beetle']],
     deco: [[23, 3, 'ajisai'], [3, 13, 'ajisai'], [12, 9, 'pond'], [24, 14, 'ajisai'], [9, 6, 'rock'], [17, 10, 'ajisai'], [0, 0, 'tree'], [4, 6, 'ajisai'], [24, 0, 'tree']],
   },
 ];
@@ -136,7 +137,7 @@ export const STAGES = [
 export const ENDLESS = {
   id: 'E', name: '終わりのない庭', sub: '何波しのげるか', dew: 320, waves: 90, hpMul: 1.3, theme: 'day', endless: true, unlockAfter: 4,
   paths: [[[-1, 2], [22, 2], [22, 6], [3, 6], [3, 10], [22, 10], [22, 14], [26, 14]]],
-  pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [4, 'snail'], [6, 'cater'], [6, 'pill'], [9, 'beetle'], [6, 'kera'], [10, 'tento'], [7, 'batta']],
+  pool: [[0, 'aphid'], [1, 'ant'], [2, 'moth'], [4, 'snail'], [6, 'cater'], [6, 'pill'], [9, 'beetle'], [6, 'kera'], [10, 'tento'], [9, 'kame'], [7, 'batta']],
   deco: [[24, 4, 'tree'], [0, 8, 'pond'], [24, 8, 'rock'], [1, 13, 'flower'], [12, 15, 'flower'], [12, 0, 'tree']],
 };
 // 波を組み立てる（決まった手順なので毎回同じ）。H は波全体の体力の目安

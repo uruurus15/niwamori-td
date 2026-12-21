@@ -105,6 +105,11 @@ export function createRenderer(canvas) {
         for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; P({ x: e.x, y: e.y - 4, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.6 - 0.5, life: 22, color: i % 2 ? '#a8e8ff' : '#fff', size: 1.5 }); }
         break;
       }
+      case 'stink': {
+        texts.push({ x: e.x, y: e.y - 12, s: 'くさい！', t: 0, life: 50, c: '#c8e070' });
+        for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.1, vy: Math.sin(a) * 0.8 - 0.2, life: 30, color: i % 2 ? '#a8c860' : '#d8e890', size: 2 }); }
+        break;
+      }
       case 'heal': {
         P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.2, life: 22, color: '#9affa8' });
         if (e.n) for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 30, y: e.y + (Math.random() - 0.5) * 20, vy: -0.6, life: 26, color: i % 2 ? '#9affa8' : '#e8fff0', size: 1.5 });
@@ -216,6 +221,12 @@ export function createRenderer(canvas) {
       ctx.fillStyle = b.col; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + b.rot; ctx.beginPath(); ctx.arc(b.x + Math.cos(a) * sz, b.y + Math.sin(a) * sz, sz * 0.75, 0, 6.28); ctx.fill(); }
       ctx.fillStyle = '#ffe070'; ctx.fillRect(b.x - 0.5, b.y - 0.5, 1.5, 1.5);
     }
+    // カメムシの雲: 黄緑のもやが渦を巻き、消えかけると薄くなる
+    for (const k of s.stinks || []) {
+      const a = Math.min(1, k.t / 40) * Math.min(1, (240 - k.t) / 10 + 0.2);
+      for (let i = 0; i < 7; i++) { const q = i / 7 * 6.28 + frame * 0.02 * (i % 2 ? 1 : -1), rr = 10 + (i % 3) * 7 + Math.sin(frame * 0.05 + i) * 3; ctx.fillStyle = `rgba(${200 + i * 6},${200 + i * 4},110,${0.24 * a})`; ctx.beginPath(); ctx.arc(k.x + Math.cos(q) * rr, k.y + Math.sin(q) * rr * 0.7, 9 + (i % 3) * 2, 0, 6.28); ctx.fill(); }
+      ctx.strokeStyle = `rgba(240,230,120,${0.55 * a})`; ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(k.x, k.y, 30, 0, 6.28); ctx.stroke(); ctx.setLineDash([]);
+    }
     const tw = [...s.towers].sort((a, b) => a.y - b.y);
     for (const t of tw) {
       if (winT) { const ph = winT - (t.uid % 7) * 4, jump = ph > 0 && ph < 90 ? Math.abs(Math.sin(ph * 0.16)) * 4 * (1 - ph / 90) : 0; ctx.save(); ctx.translate(0, -jump); drawTower(ctx, t, frame, t === sel); ctx.restore(); }
@@ -231,6 +242,7 @@ export function createRenderer(canvas) {
           } else { const w = Math.sin(k * Math.PI * 2) * (1 - k); sx = 1 - w * 0.18; sy = 1 + w * 0.22; }
           ctx.save(); ctx.translate(t.x, t.y + 8 + dy); ctx.scale(sx, sy); ctx.translate(-t.x, -(t.y + 8)); drawTower(ctx, t, frame, t === sel); ctx.restore();
         } else drawTower(ctx, t, frame, t === sel);
+        if (t.stunk) { ctx.fillStyle = 'rgba(190,220,100,0.8)'; ctx.font = '7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('〰', t.x + Math.sin(frame * 0.1) * 2, t.y - 12); }
       }
     }
     if (s.shishi) { // ししおどし: 水がたまると傾いて、カコン
@@ -374,6 +386,15 @@ export function createRenderer(canvas) {
       ctx.restore(); return;
     }
     switch (e.id) {
+      case 'kame': { // カメムシ: 緑の盾形の背に黄色い点、細い触角
+        ctx.fillStyle = C('#4a8a3a'); ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(1, -4.5); ctx.lineTo(-4, -3.5); ctx.lineTo(-5, 0); ctx.lineTo(-4, 3.5); ctx.lineTo(1, 4.5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = C('#6ab04a'); ctx.beginPath(); ctx.moveTo(2.5, 0); ctx.lineTo(0, -3); ctx.lineTo(-2.5, 0); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#e8d060'; ctx.fillRect(-3.5, -0.5, 1.2, 1.2); ctx.fillRect(0.5, -0.5, 1.2, 1.2);
+        ctx.fillStyle = '#2a4a22'; ctx.beginPath(); ctx.arc(4.2, 0, 1.6, 0, 6.28); ctx.fill();
+        ctx.strokeStyle = '#2a4a22'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(5, -1); ctx.lineTo(7.5, -3); ctx.moveTo(5, 1); ctx.lineTo(7.5, 3); ctx.stroke();
+        if (frame % 50 < 20) { ctx.fillStyle = 'rgba(170,200,90,0.35)'; ctx.beginPath(); ctx.arc(-6, Math.sin(frame * 0.2), 1.6, 0, 6.28); ctx.fill(); }
+        break;
+      }
       case 'tento': { // テントウムシ: 赤い丸い背に黒い点。治す前は背中が緑に光る
         const glow = ((e.hT || 0) % 240) > 210;
         if (glow) { ctx.fillStyle = 'rgba(140,255,150,0.35)'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 6.28); ctx.fill(); }
