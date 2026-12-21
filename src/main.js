@@ -253,7 +253,7 @@ function doCall() {
 }
 function doRain() { if (mode !== 'play' || !s) return; audio.unlock(); if (castRain(s)) { flushFx(); toast('夕立！ 虫がびしょぬれになった'); } else { flushFx(); if (s.firstWait) toast('夕立は波がはじまってから使える'); } }
 $('b-rain').addEventListener('click', () => doRain());
-function doSun() { if (mode !== 'play' || !s) return; audio.unlock(); if (castSun(s)) { flushFx(); toast('日だまり！ 番人たちの手が速くなった'); } else if (s && !s.towers.length && !s.firstWait) toast('番人がいないと日だまりは使えない'); }
+function doSun() { if (mode !== 'play' || !s) return; audio.unlock(); if (castSun(s)) { flushFx(); toast('ひざし！ 番人たちの手が速くなった'); } else if (s && !s.towers.length && !s.firstWait) toast('番人がいないと、ひざしは使えない'); }
 $('b-sun').addEventListener('click', () => doSun());
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; audio.play('click'); }
 
@@ -302,7 +302,7 @@ function hudUpdate() {
   const sb = $('b-sun'), sk = s.sunCd > 0 ? 1 - s.sunCd / SUN_CD : 1;
   sb.disabled = s.sunCd > 0 || s.firstWait; sb.classList.toggle('ready', !sb.disabled);
   sb.style.setProperty('--k', (s.firstWait ? 0 : sk).toFixed(3));
-  sb.innerHTML = s.sunT > 0 ? 'ぽかぽか' : sb.disabled ? '日だまり <small>' + (s.firstWait ? '' : Math.ceil(s.sunCd / 60) + '秒') + '</small>' : '日だまり <small>E</small>';
+  sb.innerHTML = s.sunT > 0 ? 'ぽかぽか' : sb.disabled ? 'ひざし <small>' + (s.firstWait ? '' : Math.ceil(s.sunCd / 60) + '秒') + '</small>' : 'ひざし <small>E</small>';
   rb.innerHTML = s.rainT > 0 ? '雨ふり中' : rb.disabled ? `夕立 <small>${s.firstWait ? '' : Math.ceil(s.rainCd / 60) + '秒'}</small>` : '夕立 <small>R</small>';
   for (const id of TOWER_KEYS) { towerBtns[id].classList.toggle('poor', s.dew < TOWERS[id].cost); towerBtns[id].classList.toggle('on', build === id); }
   // 説明・選んだ番人

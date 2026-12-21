@@ -122,3 +122,10 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 #achpop i { font-style: normal; font-size: 0.78em; opacity: 0.85; }
 #achpop.go { animation: achpop 2.5s ease both; }
 @keyframes achpop { 0% { opacity: 0; transform: translateX(20px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(10px); } }
+
+/* あそびかた: 見出しつきの短い箇条を2列に */
+.hgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em 1.6em; max-width: 94%; text-align: left; font-size: 0.9em; line-height: 1.5; }
+.hgrid h4 { margin: 0 0 0.15em; font-size: 1.05em; color: #ffd890; letter-spacing: 0.06em; border-bottom: 1px solid rgba(255,216,144,0.25); }
+.hgrid ul { margin: 0; padding-left: 1.1em; }
+.hgrid li { margin: 0.12em 0; }
+.hgrid .lead { grid-column: 1 / -1; margin: 0; }
