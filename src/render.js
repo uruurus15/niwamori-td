@@ -111,16 +111,16 @@ export function createRenderer(canvas) {
         break;
       }
       case 'goldAway': texts.push({ x: e.x - 20, y: e.y - 10, s: 'チョウが逃げた', t: 0, life: 60, c: '#e8d8a0' }); break;
-      case 'hop': for (let i = 0; i < 4; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + 3, vx: (Math.random() - 0.5) * 1.2, vy: -0.4 - Math.random() * 0.5, grav: 0.06, life: 14, color: '#a8c878', size: 1.5 }); break;
+      case 'hop': for (let i = 0; i < 4; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + 3, vx: (Math.random() - 0.5) * 1.2, vy: -0.4 - Math.random() * 0.5, g: 0.06, life: 14, color: '#a8c878', size: 1.5 }); break;
       case 'land': P({ ring: true, x: e.x, y: e.y + 3, size: 2, grow: 0.6, life: 10, color: 'rgba(200,230,150,0.7)' }); break;
-      case 'dig': for (let i = 0; i < 9; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -0.6 - Math.random() * (e.up ? 1.4 : 0.8), grav: 0.08, life: 22, color: i % 2 ? '#8a6440' : '#5a4028', size: 1.5 }); break;
+      case 'dig': for (let i = 0; i < 9; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -0.6 - Math.random() * (e.up ? 1.4 : 0.8), g: 0.08, life: 22, color: i % 2 ? '#8a6440' : '#5a4028', size: 1.5 }); break;
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
       case 'shishi': P({ ring: true, x: e.x, y: e.y, size: 8, grow: 2.6, life: 22, color: 'rgba(200,230,255,0.85)' }); texts.push({ x: e.x - 10, y: e.y - 16, s: 'カコン', t: 0, life: 40, c: '#e8f4ff' }); break;
       case 'summon': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 1.2, life: 26, color: 'rgba(255,210,80,0.85)' }); break;
       case 'sun': texts.push({ x: e.x, y: e.y - 14, s: '☀ 日だまり', t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 5, grow: 1, life: 26, color: 'rgba(255,240,160,0.95)' }); break;
       case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
       case 'dew': texts.push({ x: e.x, y: e.y - 10, s: '+' + e.n, t: 0, life: 44, c: '#9fe0ff' }); for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y - 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 26, color: '#bfe8ff', size: 1 }); P({ ring: true, x: e.x, y: e.y - 2, size: 3, grow: 0.6, life: 16, color: 'rgba(160,210,255,0.9)' }); break;
-      case 'leak': goalShake = 20; texts.push({ x: e.x, y: e.y - 8, s: '-' + e.n, t: 0, life: 50, c: '#ff7070' }); break;
+      case 'leak': goalShake = 20; { const g = tileCenter(Math.min(COLS - 1, s.goal[0]), Math.min(ROWS - 1, s.goal[1])); for (let i = 0; i < 6; i++) P({ x: g.x + (Math.random() - 0.5) * 18, y: g.y + (Math.random() - 0.5) * 14, vx: (Math.random() - 0.5) * 1.4, vy: -0.8 - Math.random(), g: 0.06, life: 22, color: i % 2 ? '#6ab048' : '#a8d070', size: 1.5 }); } texts.push({ x: e.x, y: e.y - 8, s: '-' + e.n, t: 0, life: 50, c: '#ff7070' }); break;
       case 'place': pops.set(e.uid, { t: 0, kind: 'place' }); P({ ring: true, x: e.x, y: e.y + 4, size: 3, grow: 1.2, life: 14, color: 'rgba(255,255,255,0.7)' }); for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.8, life: 20, color: '#c8b088' }); break;
       case 'vet': for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 - 0.4, life: 34, color: e.rank === 2 ? '#ffd040' : '#e8eef8', size: 1.5, add: true }); } texts.push({ x: e.x, y: e.y - 14, s: e.rank === 2 ? '達人！' : '名人！', t: 0, life: 80, c: e.rank === 2 ? '#ffd040' : '#ffffff', big: true }); break;
       case 'upgrade': pops.set(e.uid, { t: 0, kind: 'up' }); for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); if (e.lv >= 3) for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; P({ x: e.x, y: e.y + 2, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 0.7 - 0.3, life: 34, color: i % 2 ? '#ffd040' : '#fff8d0', size: 1.5 }); } break;
@@ -301,6 +301,23 @@ export function createRenderer(canvas) {
   }
   function ring(x, y, r, fill, stroke) { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28); ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
 
+  function drawVeg(k, x, y, sway) {
+    if (k === 'c') { ctx.fillStyle = '#6ab048'; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 6.28); ctx.fill(); ctx.fillStyle = '#8ad060'; ctx.beginPath(); ctx.arc(x, y - 0.5, 2.6, 0, 6.28); ctx.fill(); ctx.fillStyle = '#c8f0a0'; ctx.fillRect(x - 1, y - 2, 2, 2); }
+    else if (k === 't') { ctx.fillStyle = '#4a9a3a'; ctx.fillRect(x - 0.5 + sway, y - 6, 1, 4); ctx.fillStyle = '#e8402a'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 6.28); ctx.fill(); ctx.fillStyle = '#4a9a3a'; ctx.fillRect(x - 2, y - 3, 4, 1); ctx.fillStyle = '#ffa090'; ctx.fillRect(x - 1.5, y - 1.5, 1, 1); }
+    else if (k === 'n') { ctx.fillStyle = '#5ab040'; for (let j = -1; j <= 1; j++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + j * 3 + sway, y - 6); ctx.lineTo(x + j * 3 + 1 + sway, y - 6); ctx.closePath(); ctx.fill(); } ctx.fillStyle = '#f08a30'; ctx.fillRect(x - 1.5, y - 1, 3, 3); }
+    else { ctx.fillStyle = '#3a8a3a'; ctx.fillRect(x - 1, y - 4, 2, 2); ctx.fillStyle = '#6a3a8a'; ctx.beginPath(); ctx.ellipse(x, y, 2.3, 3.2, 0.3, 0, 6.28); ctx.fill(); ctx.fillStyle = '#a080c8'; ctx.fillRect(x - 1, y - 1, 1, 2); }
+  }
+  // 取られた野菜: 命が減って野菜がひとつ減ったら、その野菜が跳ね上がって回りながら飛んでいく
+  const stolen = []; let keepSeen = { s: null, k: 0 };
+  function drawStolen() {
+    for (let i = stolen.length - 1; i >= 0; i--) {
+      const q = stolen[i]; q.t++; q.x += q.vx; q.y += q.vy; q.vy += 0.09; q.a += q.va;
+      if (q.t > 60) { stolen.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = Math.min(1, (60 - q.t) / 20); ctx.translate(q.x, q.y); ctx.rotate(q.a); drawVeg(q.k, 0, 0, 0); ctx.restore();
+      if (q.t % 4 === 0) P({ x: q.x, y: q.y, vx: 0, vy: 0.2, life: 14, color: 'rgba(120,200,90,0.8)', size: 1.5 });
+    }
+    ctx.globalAlpha = 1;
+  }
   function drawGoal(s) {
     const [c, r] = s.goal, p = tileCenter(Math.min(COLS - 1, c), Math.min(ROWS - 1, r));
     const sx = goalShake ? (Math.random() - 0.5) * 3 : 0;
@@ -313,20 +330,23 @@ export function createRenderer(canvas) {
     // 野菜8つ。命が減るほど食べられて、根元だけ残る（20 の命で8つ）
     const v = [[-7, -5, 'c'], [0, -6, 't'], [7, -5, 'n'], [-4, 0, 'e'], [4, 0, 'c'], [-7, 5, 't'], [0, 5, 'n'], [7, 5, 'e']];
     const keep = Math.ceil(Math.max(0, s.lives) / 20 * v.length), order = [3, 6, 1, 4, 7, 0, 5, 2];
+    if (keepSeen.s !== s) keepSeen = { s, k: keep };
+    else if (keep < keepSeen.k) {
+      for (let j = keepSeen.k; j > keep; j--) { const i = order[v.length - j], [x, y, k] = v[i], side = x < 0 ? -1 : 1; stolen.push({ k, x: p.x + x, y: p.y + y, vx: side * (0.8 + Math.random() * 0.6), vy: -2.6 - Math.random() * 0.8, a: 0, va: side * (0.12 + Math.random() * 0.1), t: 0 }); }
+      keepSeen.k = keep;
+    } else if (keep > keepSeen.k) keepSeen.k = keep;
     const sway = Math.sin(frame * 0.05) * 0.6;
     v.forEach(([x, y, k], i) => {
       const alive = order.indexOf(i) >= v.length - keep;
       if (!alive) { ctx.fillStyle = '#5a8a3a'; ctx.fillRect(x - 1, y, 2, 2); ctx.fillStyle = '#4a3018'; ctx.fillRect(x - 2, y + 2, 4, 1); return; }
-      if (k === 'c') { ctx.fillStyle = '#6ab048'; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 6.28); ctx.fill(); ctx.fillStyle = '#8ad060'; ctx.beginPath(); ctx.arc(x, y - 0.5, 2.6, 0, 6.28); ctx.fill(); ctx.fillStyle = '#c8f0a0'; ctx.fillRect(x - 1, y - 2, 2, 2); }
-      else if (k === 't') { ctx.fillStyle = '#4a9a3a'; ctx.fillRect(x - 0.5 + sway, y - 6, 1, 4); ctx.fillStyle = '#e8402a'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 6.28); ctx.fill(); ctx.fillStyle = '#4a9a3a'; ctx.fillRect(x - 2, y - 3, 4, 1); ctx.fillStyle = '#ffa090'; ctx.fillRect(x - 1.5, y - 1.5, 1, 1); }
-      else if (k === 'n') { ctx.fillStyle = '#5ab040'; for (let j = -1; j <= 1; j++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + j * 3 + sway, y - 6); ctx.lineTo(x + j * 3 + 1 + sway, y - 6); ctx.closePath(); ctx.fill(); } ctx.fillStyle = '#f08a30'; ctx.fillRect(x - 1.5, y - 1, 3, 3); }
-      else { ctx.fillStyle = '#3a8a3a'; ctx.fillRect(x - 1, y - 4, 2, 2); ctx.fillStyle = '#6a3a8a'; ctx.beginPath(); ctx.ellipse(x, y, 2.3, 3.2, 0.3, 0, 6.28); ctx.fill(); ctx.fillStyle = '#a080c8'; ctx.fillRect(x - 1, y - 1, 1, 2); }
+      drawVeg(k, x, y, sway);
     });
     // 立て札
     ctx.fillStyle = '#8a6a40'; ctx.fillRect(10, -18, 2, 8); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(5, -21, 12, 5); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(7, -19, 8, 1);
     ctx.restore();
     // 命が減ったら赤く
     if (goalShake) { ctx.fillStyle = `rgba(255,60,60,${goalShake / 40})`; ctx.fillRect(p.x - 14, p.y - 12, 28, 25); }
+    drawStolen();
   }
 
   function drawEnemy(e) {
