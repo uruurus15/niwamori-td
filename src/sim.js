@@ -135,6 +135,7 @@ export function stats(t) {
 }
 
 // ---------- 毎フレーム ----------
+export const HEAL_T = 240, HEAL_R = 38, HEAL_K = 0.07;
 export function step(s) {
   if (s.drops) for (let i = s.drops.length - 1; i >= 0; i--) if (++s.drops[i].t >= DROP_LIFE) s.drops.splice(i, 1);
   s.fx = [];
@@ -169,6 +170,14 @@ export function step(s) {
     if (e.curl > 0 && --e.curl === 0) { e.armor -= 5; e.curlCd = 150; }
     else if (e.curlCd > 0) e.curlCd--;
     if (ENEMIES[e.id].summon) { e.sumT = (e.sumT || 0) + 1; if (e.sumT % 240 === 0) { for (let i = 0; i < 2; i++) spawn(s, ENEMIES[e.id].summon, e.path, Math.max(0, e.d - 6 - i * 7), e.hm * 0.8); fx(s, 'summon', { x: e.x, y: e.y }); snd(s, 'wave'); } }
+    if (ENEMIES[e.id].heal) { // テントウムシ: HEAL_T ごとに、まわり HEAL_R の虫（親分は除く）を最大体力の HEAL_K だけ治す
+      e.hT = (e.hT || 0) + 1;
+      if (e.hT % HEAL_T === 0) {
+        let n = 0;
+        for (const o of s.enemies) if (!o.dead && !o.boss && !o.under && o.hp < o.maxHp && Math.hypot(o.x - e.x, o.y - e.y) <= HEAL_R) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * HEAL_K); n++; }
+        fx(s, 'heal', { x: e.x, y: e.y, n }); if (n) { s.healed = (s.healed || 0) + n; snd(s, 'heal'); }
+      }
+    }
     if (ENEMIES[e.id].burrow) { // ケラ: 地上 150 フレーム → 地中 60 フレーム（狙われず、速い）
       e.bT = (e.bT || 0) + 1;
       if (!e.under && e.bT >= 150) { e.under = true; e.bT = 0; e.slowNow = 0; e.web = 0; e.poison = 0; fx(s, 'dig', { x: e.x, y: e.y }); }

@@ -96,6 +96,11 @@ export function createRenderer(canvas) {
         for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; P({ x: e.x, y: e.y - 4, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.6 - 0.5, life: 22, color: i % 2 ? '#a8e8ff' : '#fff', size: 1.5 }); }
         break;
       }
+      case 'heal': {
+        P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.2, life: 22, color: '#9affa8' });
+        if (e.n) for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 30, y: e.y + (Math.random() - 0.5) * 20, vy: -0.6, life: 26, color: i % 2 ? '#9affa8' : '#e8fff0', size: 1.5 });
+        break;
+      }
       case 'multi': {
         const big = e.n >= 8;
         texts.push({ x: e.x, y: e.y - 18, s: `まとめて ×${e.n}  +${e.n}`, t: 0, life: big ? 80 : 60, c: big ? '#ffb040' : '#ffe070', big: true });
@@ -332,6 +337,17 @@ export function createRenderer(canvas) {
       ctx.restore(); return;
     }
     switch (e.id) {
+      case 'tento': { // テントウムシ: 赤い丸い背に黒い点。治す前は背中が緑に光る
+        const glow = ((e.hT || 0) % 240) > 210;
+        if (glow) { ctx.fillStyle = 'rgba(140,255,150,0.35)'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 6.28); ctx.fill(); }
+        ctx.fillStyle = C('#d8302a'); ctx.beginPath(); ctx.arc(-0.5, 0, 4.6, 0, 6.28); ctx.fill();
+        ctx.fillStyle = C('#ff6a50'); ctx.beginPath(); ctx.arc(-1.5, -1.2, 2, 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#1a1a1a'; ctx.fillRect(-5, -0.5, 9, 1); // 背の筋
+        ctx.fillRect(-3, -3, 1.5, 1.5); ctx.fillRect(-3, 2, 1.5, 1.5); ctx.fillRect(0, -3.5, 1.5, 1.5); ctx.fillRect(0, 2.5, 1.5, 1.5);
+        ctx.beginPath(); ctx.arc(4, 0, 2.2, -1.6, 1.6); ctx.fill(); // 頭
+        ctx.fillStyle = '#fff'; ctx.fillRect(4, -1.5, 1, 1); ctx.fillRect(4, 0.5, 1, 1);
+        break;
+      }
       case 'kera': { // ケラ: 茶色い体と大きな前あし
         ctx.fillStyle = C('#8a5a32'); ctx.beginPath(); ctx.ellipse(-1, 0, 5.5, 3.2, 0, 0, 6.28); ctx.fill();
         ctx.fillStyle = C('#6a4024'); ctx.beginPath(); ctx.ellipse(3.5, 0, 2.6, 2.6, 0, 0, 6.28); ctx.fill();

@@ -38,4 +38,5 @@ for (let si = 0; si < STAGES.length; si++) {
 }
 console.log(bad ? `${bad} NG` : 'all OK');
 await import('./drops.mjs'); // 落ちる露の玉
+await import('./heal.mjs'); // テントウムシ
 await import('./render-smoke.mjs'); // 描画が止まらないか（偽の canvas）
