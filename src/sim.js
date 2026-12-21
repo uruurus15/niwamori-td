@@ -25,7 +25,7 @@ export function newGame(stageIdx) {
   const st = stageIdx === -1 ? ENDLESS : STAGES[stageIdx];
   const s = {
     stage: stageIdx, st, f: 0, lives: LIVES, dew: st.dew, waves: makeWaves(st), wave: 0, cd: 60 * 30, firstWait: true,
-    spawnQ: [], enemies: [], towers: [], shots: [], fx: [], over: null, kills: 0, leaks: 0, uid: 1, spent: 0, rainCd: RAIN_FIRST, rainT: 0, rains: 0,
+    spawnQ: [], enemies: [], towers: [], shots: [], fx: [], over: null, kills: 0, leaks: 0, uid: 1, spent: 0, rainCd: RAIN_FIRST, rainT: 0, rains: 0, sunCd: SUN_FIRST, sunT: 0, suns: 0,
   };
   s.paths = st.paths.map(buildPath);
   // マスの状態: 0 空き 1 道 2 飾り 3 番人
@@ -149,6 +149,8 @@ export function step(s) {
   // 虫
   if (s.rainCd > 0 && !s.firstWait) s.rainCd--;
   if (s.rainT > 0) s.rainT--;
+  if (s.sunCd > 0 && !s.firstWait) s.sunCd--;
+  if (s.sunT > 0) s.sunT--;
   for (const e of s.enemies) { e.slowNow = s.rainT > 0 ? (e.boss ? 0.2 : 0.4) : 0; if (e.web > 0) { e.web--; e.slowNow = Math.max(e.slowNow, e.boss ? e.webK * 0.5 : e.webK); } }
   for (const t of s.towers) if (TOWERS[t.id].kind === 'aura') {
     const S = stats(t);
@@ -211,7 +213,7 @@ export function step(s) {
     const tg = d.kind === 'web' ? webTarget(s, t, S.range) : target(s, t, S.range, d.air);
     if (!tg) continue;
     t.ang = Math.atan2(tg.y - t.y, tg.x - t.x);
-    t.cd = S.rate; t.anim = 12;
+    t.cd = s.sunT > 0 ? Math.round(S.rate / SUNNY_K) : S.rate; t.anim = 12;
     if (d.kind === 'single') { damage(s, tg, S.dmg, t); fx(s, 'tongue', { x: t.x, y: t.y, x2: tg.x, y2: tg.y }); snd(s, 'tongue'); }
     else if (d.kind === 'beam') { damage(s, tg, S.dmg, t, true); fx(s, 'hit', { x: tg.x, y: tg.y, n: Math.round(S.dmg), big: true }); fx(s, 'beam', { x: t.x, y: t.y - 4, x2: tg.x, y2: tg.y, lv: t.lv }); snd(s, 'beam'); }
     else if (d.kind === 'slash') {
@@ -327,6 +329,16 @@ export function castRain(s) {
   const dmg = rainDmg(s);
   for (const e of [...s.enemies]) { if (!e.dead) { damage(s, e, e.fly ? dmg * 1.5 : dmg, null, true); if (!e.dead) fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(e.fly ? dmg * 1.5 : dmg) }); } }
   snd(s, 'rain'); fx(s, 'rain', {});
+  return true;
+}
+
+// 日だまり: しばらくのあいだ、番人みんなの手が速くなる（畑の露は変わらない）
+export const SUN_CD = 60 * 60, SUN_FIRST = 60 * 30, SUN_TIME = 60 * 8, SUNNY_K = 1.6;
+export function castSun(s) {
+  if (s.over || s.sunCd > 0 || s.firstWait || !s.towers.length) { snd(s, 'no'); return false; }
+  s.sunCd = SUN_CD; s.sunT = SUN_TIME; s.suns++;
+  for (const t of s.towers) if (t.cd > 0) t.cd = Math.round(t.cd / SUNNY_K);
+  snd(s, 'sunny'); fx(s, 'sunny', {});
   return true;
 }
 

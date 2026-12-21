@@ -91,6 +91,8 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 .stage > span { display: block; line-height: 1.35; }
 .stage .no { line-height: 1; }
 
+#b-sun { position: relative; overflow: hidden; background: linear-gradient(90deg, rgba(230,180,60,0.55) calc(var(--k, 0) * 100%), transparent 0); }
+#b-sun.ready { border-color: #ffd870; box-shadow: 0 0 8px rgba(255,210,110,0.6); animation: rb 1.6s ease-in-out infinite; }
 #b-rain { position: relative; overflow: hidden; background: linear-gradient(90deg, rgba(90,140,220,0.55) calc(var(--k, 0) * 100%), transparent 0); }
 #b-rain.ready { border-color: #9cc8ff; box-shadow: 0 0 8px rgba(140,190,255,0.6); animation: rb 1.6s ease-in-out infinite; }
 @keyframes rb { 50% { box-shadow: 0 0 2px rgba(140,190,255,0.2); } }

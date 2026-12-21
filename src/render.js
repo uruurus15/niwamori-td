@@ -22,7 +22,7 @@ export function createRenderer(canvas) {
   const parts = [], lines = [], texts = [];
   let winT = 0, blooms = [];
   const pops = new Map(); // uid → { t, kind }: 置いたとき・強くしたときの弾み // 守りきったあとのお祝い（花が咲く・番人が跳ねる・文字）
-  let goalShake = 0, shake = 0, rainFlash = 0;
+  let goalShake = 0, shake = 0, rainFlash = 0, sunFlash = 0;
   const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 140 - 60, y: 30 + (i * 67) % 200, w: 70 + (i * 31) % 50, v: 0.12 + i * 0.03 }));
 
   function makeBg(s) {
@@ -87,6 +87,7 @@ export function createRenderer(canvas) {
         break;
       }
       case 'hit': texts.push({ x: e.x + (Math.random() - 0.5) * 6, y: e.y - 8, s: String(e.n), t: 0, life: e.big ? 34 : 28, c: e.big ? '#fff2a0' : '#d8ecff', big: e.big }); break;
+      case 'sunny': sunFlash = 40; for (let i = 0; i < 60; i++) P({ x: Math.random() * 416, y: OY + Math.random() * 256, vx: 0, vy: -0.3 - Math.random() * 0.4, life: 60 + Math.random() * 40, color: 'rgba(255,230,140,0.9)', size: 1.5, add: true }); break;
       case 'rain': rainFlash = 40; for (let i = 0; i < 160; i++) P({ x: Math.random() * 416, y: OY - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(190,215,255,0.7)', size: 1, rain: true }); for (let i = 0; i < 30; i++) P({ ring: true, x: Math.random() * 416, y: OY + Math.random() * 256, size: 1, grow: 0.35, life: 30 + Math.random() * 30, color: 'rgba(220,235,255,0.7)' }); break;
       case 'goldGot': texts.push({ x: e.x, y: e.y - 14, s: '金のチョウ！ +' + e.n, t: 0, life: 90, c: '#ffe070', big: true }); for (let i = 0; i < 14; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 34, color: '#ffd040', size: 1.5 }); break;
       case 'dropOut': for (let i = 0; i < 6; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -Math.random() * 1.6, life: 18, color: '#c8f0ff', size: 1.5, g: 0.08 }); break;
@@ -136,6 +137,8 @@ export function createRenderer(canvas) {
     if (goalShake > 0) goalShake--;
     if (shake > 0) shake--;
     if (rainFlash > 0) rainFlash--;
+    if (sunFlash > 0) sunFlash--;
+    if (s && s.sunT > 0 && frame % 3 === 0 && s.towers.length) { const t = s.towers[(frame / 3 | 0) % s.towers.length]; P({ x: t.x + (Math.random() - 0.5) * 14, y: t.y - 4, vx: 0, vy: -0.5, life: 30, color: 'rgba(255,220,120,0.9)', size: 1.5, add: true }); }
     for (const c of clouds) { c.x += c.v; if (c.x > 480) { c.x = -c.w * 2; c.y = 20 + Math.random() * 220; } }
     if (s && s.rainT > 0 && parts.length < 400) for (let i = 0; i < 3; i++) P({ x: Math.random() * 416, y: OY, vx: -0.6, vy: 5.5, life: 50, color: 'rgba(190,215,255,0.55)', size: 1, rain: true });
     // 天気
@@ -249,6 +252,7 @@ export function createRenderer(canvas) {
     for (const q of parts) if (!q.glow) drawPart(q);
     // 雲の影
     if (!th.dark) for (const c of clouds) { ctx.fillStyle = 'rgba(20,40,30,0.09)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, c.w, c.w * 0.4, 0, 0, 6.28); ctx.ellipse(c.x + c.w * 0.6, c.y + 6, c.w * 0.6, c.w * 0.3, 0, 0, 6.28); ctx.fill(); }
+    if (s.sunT > 0 || sunFlash > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,200,90,${Math.min(0.16, (s.sunT > 0 ? 0.08 : 0) + sunFlash / 300)})`; ctx.fillRect(0, OY, 416, 256); ctx.restore(); }
     if (s.rainT > 0 || rainFlash > 0) { ctx.fillStyle = `rgba(40,60,100,${Math.min(0.22, (s.rainT > 0 ? 0.18 : 0) + rainFlash / 200)})`; ctx.fillRect(0, OY, 416, 256); }
     if (th.tint) { ctx.fillStyle = th.tint; ctx.fillRect(0, OY, 416, 256); }
     drawLight(s);
