@@ -136,6 +136,7 @@ export function stats(t) {
 
 // ---------- 毎フレーム ----------
 export function step(s) {
+  if (s.drops) for (let i = s.drops.length - 1; i >= 0; i--) if (++s.drops[i].t >= DROP_LIFE) s.drops.splice(i, 1);
   s.fx = [];
   if (s.over) return;
   s.f++;
@@ -286,7 +287,26 @@ function damage(s, e, amt, by, pierce, quiet) {
     s.lastKillF = s.f;
     if ([3, 5, 8, 12].includes(s.multiN)) { s.dew += s.multiN; s.bestMulti = Math.max(s.bestMulti || 0, s.multiN); fx(s, 'multi', { x: e.x, y: e.y, n: s.multiN }); snd(s, 'buddy'); }
     if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
+    // 大きな露の玉が落ちることがある（7%・親分は必ず）。マウスでなぞると拾える
+    const hh = ((s.kills * 2654435761) ^ (s.wave * 40503)) >>> 0;
+    if (!E.bonusBug && (e.boss || hh % 1000 < 70)) {
+      (s.drops || (s.drops = [])).push({ x: e.x, y: e.y, t: 0, v: e.boss ? 30 + s.wave * 2 : 4 + Math.floor(s.wave * 0.6) });
+      fx(s, 'dropOut', { x: e.x, y: e.y });
+    }
   }
+}
+// 落ちた露を拾う（マウスの位置）。拾えた数を返す
+export const DROP_LIFE = 480;
+export function collectDrops(s, x, y) {
+  if (!s.drops || !s.drops.length || s.over) return 0;
+  let n = 0;
+  for (let i = s.drops.length - 1; i >= 0; i--) {
+    const d = s.drops[i];
+    if (Math.hypot(d.x - x, d.y - 4 - y) > 13) continue;
+    s.drops.splice(i, 1); s.dew += d.v; s.dropsGot = (s.dropsGot || 0) + 1; n++;
+    fx(s, 'dropGot', { x: d.x, y: d.y, v: d.v }); snd(s, 'drop');
+  }
+  return n;
 }
 
 // 夕立: 虫みんなに雨粒を当てて、しばらく遅くする

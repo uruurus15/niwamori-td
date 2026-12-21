@@ -89,6 +89,13 @@ export function createRenderer(canvas) {
       case 'hit': texts.push({ x: e.x + (Math.random() - 0.5) * 6, y: e.y - 8, s: String(e.n), t: 0, life: e.big ? 34 : 28, c: e.big ? '#fff2a0' : '#d8ecff', big: e.big }); break;
       case 'rain': rainFlash = 40; for (let i = 0; i < 160; i++) P({ x: Math.random() * 416, y: OY - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(190,215,255,0.7)', size: 1, rain: true }); for (let i = 0; i < 30; i++) P({ ring: true, x: Math.random() * 416, y: OY + Math.random() * 256, size: 1, grow: 0.35, life: 30 + Math.random() * 30, color: 'rgba(220,235,255,0.7)' }); break;
       case 'goldGot': texts.push({ x: e.x, y: e.y - 14, s: '金のチョウ！ +' + e.n, t: 0, life: 90, c: '#ffe070', big: true }); for (let i = 0; i < 14; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 34, color: '#ffd040', size: 1.5 }); break;
+      case 'dropOut': for (let i = 0; i < 6; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -Math.random() * 1.6, life: 18, color: '#c8f0ff', size: 1.5, g: 0.08 }); break;
+      case 'dropGot': {
+        texts.push({ x: e.x, y: e.y - 12, s: '露 +' + e.v, t: 0, life: 60, c: '#a8e8ff', big: e.v >= 20 });
+        P({ ring: true, x: e.x, y: e.y - 4, size: 3, grow: 1.6, life: 16, color: '#c8f0ff' });
+        for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; P({ x: e.x, y: e.y - 4, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.6 - 0.5, life: 22, color: i % 2 ? '#a8e8ff' : '#fff', size: 1.5 }); }
+        break;
+      }
       case 'multi': {
         const big = e.n >= 8;
         texts.push({ x: e.x, y: e.y - 18, s: `まとめて ×${e.n}  +${e.n}`, t: 0, life: big ? 80 : 60, c: big ? '#ffb040' : '#ffe070', big: true });
@@ -223,6 +230,16 @@ export function createRenderer(canvas) {
     for (const e of air) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 9, e.r, e.r * 0.4, 0, 0, 6.28); ctx.fill(); }
     for (const e of air) drawEnemy(e);
     for (const q of s.shots) drawBee(q.x, q.y);
+    // 落ちた露の玉: 弾んで落ちて、ゆらゆら光る。消える前は点滅
+    for (const d of s.drops || []) {
+      if (d.t > 400 && (d.t >> 3) % 2) continue;
+      const hop = d.t < 20 ? Math.abs(Math.sin(d.t / 20 * Math.PI)) * 10 : Math.sin(frame * 0.08 + d.x) * 1.2, big = d.v >= 20, r = big ? 7 : 5.5;
+      const x = d.x, y = d.y - 4 - hop;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, d.y + 3, r * 0.9, r * 0.35, 0, 0, 6.28); ctx.fill();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(120,200,255,0.25)'; ctx.beginPath(); ctx.arc(x, y, r + 4 + Math.sin(frame * 0.15) * 1.5, 0, 6.28); ctx.fill(); ctx.restore();
+      ctx.fillStyle = big ? '#7ad0ff' : '#9adcff'; ctx.beginPath(); ctx.moveTo(x, y - r * 1.7); ctx.quadraticCurveTo(x + r * 1.1, y - r * 0.2, x, y + r); ctx.quadraticCurveTo(x - r * 1.1, y - r * 0.2, x, y - r * 1.7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(Math.round(x - r * 0.45), Math.round(y - r * 0.5), 2, 2);
+    }
     for (const l of lines) drawLine(l);
     for (const q of parts) if (!q.glow) drawPart(q);
     // 雲の影

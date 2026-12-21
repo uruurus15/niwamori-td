@@ -1,7 +1,7 @@
 // main.js — 画面・操作・ループ・保存
 import { ENDLESS, BUDDIES, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, ENEMIES, STAGES, upCost } from './data.js';
 import { ACH, checkAch } from './ach.js';
-import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, canPlace, stats, stars, LIVES, castRain, RAIN_CD } from './sim.js';
+import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, collectDrops, canPlace, stats, stars, LIVES, castRain, RAIN_CD } from './sim.js';
 import { createRenderer, drawTower } from './render.js';
 import * as audio from './audio.js';
 import { VERSION } from './version.js';
@@ -195,7 +195,9 @@ function tileAt(p) {
 }
 canvas.addEventListener('mousemove', e => {
   if (!s) return;
-  const t = tileAt(toInternal(e));
+  const pi = toInternal(e);
+  if (mode === 'play' && collectDrops(s, pi.x, pi.y)) flushFx();
+  const t = tileAt(pi);
   hover = t ? { ...t, ok: canPlace(s, t.c, t.r) && (!build || s.dew >= TOWERS[build].cost) } : null;
 });
 canvas.addEventListener('mouseleave', () => { hover = null; });
@@ -203,7 +205,9 @@ canvas.addEventListener('contextmenu', e => { e.preventDefault(); build = null; 
 canvas.addEventListener('mousedown', e => {
   if (mode !== 'play' || !s || e.button !== 0) return;
   audio.unlock();
-  const t = tileAt(toInternal(e)); if (!t) return;
+  const pi = toInternal(e);
+  if (collectDrops(s, pi.x, pi.y)) { flushFx(); return; }
+  const t = tileAt(pi); if (!t) return;
   const tw = s.towers.find(o => o.c === t.c && o.r === t.r);
   if (build) {
     if (tw) { selected = tw; build = null; return; }
