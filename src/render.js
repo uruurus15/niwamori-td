@@ -73,6 +73,7 @@ export function createRenderer(canvas) {
   function onFx(s, e) {
     switch (e.t) {
       case 'slash': lines.push({ kind: 'slash', x: e.x, y: e.y, ang: e.ang, r: e.r, life: 9, t: 0 }); break;
+      case 'chime': P({ ring: true, x: e.x, y: e.y - 6, size: 3, grow: e.r / 24, life: 24, color: 'rgba(170,225,245,0.55)' }); for (let i = 0; i < 2; i++) texts.push({ x: e.x - 5 + i * 10, y: e.y - 14 - i * 3, s: '♪', t: 0, life: 34, c: '#bfe8f8' }); break;
       case 'web': lines.push({ kind: 'web', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0 }); break;
       case 'tongue': lines.push({ kind: 'tongue', x: e.x, y: e.y - 2, x2: e.x2, y2: e.y2, life: 7, t: 0 }); break;
       case 'beam': lines.push({ kind: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0, w: 1 + e.lv }); for (let i = 0; i < 5; i++) P({ x: e.x2, y: e.y2, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 14, color: '#fff2a0' }); break;
@@ -638,6 +639,19 @@ export function drawTower(ctx, t, frame, sel) {
       ctx.beginPath(); ctx.ellipse(X, Y - 1 + bob, 2.4, 3, 0, 0, 6.28); ctx.fill(); ctx.beginPath(); ctx.arc(X, Y - 4.5 + bob, 1.7, 0, 6.28); ctx.fill();
       ctx.fillStyle = t.lv >= 2 ? '#ffd040' : '#e04040'; ctx.fillRect(X - 1, Y - 1 + bob, 2, 2);
       ctx.fillStyle = '#fff'; ctx.fillRect(X - 1, Y - 5 + bob, 1, 1); ctx.fillRect(X + 0.5, Y - 5 + bob, 1, 1);
+      break;
+    }
+    case 'fuurin': { // 木の枠につるした硝子の風鈴と短冊
+      const sw = Math.sin(frame * 0.06 + X * 0.3) * (an > 0 ? 1.6 : 0.8);
+      ctx.fillStyle = '#7a5a3a'; ctx.fillRect(X - 5, Y - 8, 1.5, 14); ctx.fillRect(X - 5, Y - 8, 10, 1.5);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(X - 6, Y + 5, 5, 1);
+      ctx.strokeStyle = '#ddd'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(X + 2, Y - 6.5); ctx.lineTo(X + 2 + sw * 0.3, Y - 5); ctx.stroke();
+      const bx = X + 2 + sw * 0.4;
+      ctx.fillStyle = t.lv >= 3 ? 'rgba(150,215,255,0.95)' : 'rgba(170,225,245,0.9)'; ctx.beginPath(); ctx.ellipse(bx, Y - 2.5, 3.4, 3, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(bx - 3.4, Y - 2.5, 6.8, 1);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(bx - 2, Y - 4, 1, 1);
+      if (t.lv >= 2) { ctx.fillStyle = '#e04a4a'; ctx.fillRect(bx - 1.5, Y - 3.5, 1, 1); ctx.fillRect(bx + 1, Y - 3, 1, 1); }
+      ctx.strokeStyle = '#ccc'; ctx.beginPath(); ctx.moveTo(bx, Y - 1.5); ctx.lineTo(bx + sw, Y + 1.5); ctx.stroke();
+      ctx.fillStyle = t.lv >= 3 ? '#ffd040' : '#f4e4b0'; ctx.save(); ctx.translate(bx + sw, Y + 1.5); ctx.rotate(sw * 0.15); ctx.fillRect(-1.2, 0, 2.4, 5); ctx.restore();
       break;
     }
     case 'lens': {

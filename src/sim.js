@@ -130,7 +130,7 @@ export const vetRank = t => (t.kills || 0) >= VET[1] ? 2 : (t.kills || 0) >= VET
 export function stats(t) {
   const d = TOWERS[t.id], i = t.lv - 1, vm = VET_MUL[vetRank(t)];
   return {
-    range: d.range * LV.range[i] * buddyMul(t, 'range') * (t.sun ? SUN_MUL : 1), rate: d.rate ? Math.round(d.rate * LV.rate[i] * buddyMul(t, 'rate')) : 0,
+    range: d.range * LV.range[i] * buddyMul(t, 'range') * (t.sun ? SUN_MUL : 1), rate: d.rate ? Math.round(d.rate * LV.rate[i] * buddyMul(t, 'rate') * (t.chime || 1)) : 0, chime: d.chime ? d.chime[i] : 0,
     dmg: d.dmg ? d.dmg * LV.dmg[i] * buddyMul(t, 'dmg') * (t.sun ? SUN_MUL : 1) * vm : 0, yield: d.yield ? Math.round(d.yield[i] * (t.sun ? SUN_FARM : 1)) : 0, dps: d.dps ? d.dps * LV.dmg[i] * buddyMul(t, 'dps') * (t.sun ? SUN_MUL : 1) * vm : 0, slow: d.slow ? LV.slow[i] : 0,
     splash: d.splash ? d.splash * (1 + 0.1 * i) : 0,
     web: d.web ? d.web + 0.07 * i : 0, webT: d.webT ? Math.round(d.webT * (1 + 0.3 * i) * buddyMul(t, 'webT')) : 0,
@@ -209,6 +209,13 @@ export function step(s) {
   }
   // 番人
   const busy = s.enemies.length > 0 || s.spawnQ.length > 0;
+  // 風鈴: 範囲の中の攻める番人の間隔を chime 倍に（いちばん強い1つだけ効く）
+  for (const t of s.towers) t.chime = 1;
+  for (const b of s.towers) if (TOWERS[b.id].kind === 'buff') {
+    const R = stats(b).range, k = TOWERS[b.id].chime[b.lv - 1];
+    for (const t of s.towers) { const kd = TOWERS[t.id].kind; if (t !== b && kd !== 'buff' && kd !== 'farm' && kd !== 'aura' && Math.hypot(t.x - b.x, t.y - b.y) <= R + 2) t.chime = Math.min(t.chime, k); }
+    if (busy && (s.f + b.uid * 37) % 120 === 0) fx(s, 'chime', { x: b.x, y: b.y, r: R });
+  }
   for (const t of s.towers) {
     const d = TOWERS[t.id];
     if (d.kind === 'farm') { // 露草: 波のあいだだけ露を集める
@@ -216,7 +223,7 @@ export function step(s) {
       if (busy && --t.cd <= 0) { t.cd = d.rate; const y = Math.round(d.yield[t.lv - 1] * (t.sun ? SUN_FARM : 1)); s.dew += y; s.farmed = (s.farmed || 0) + y; t.anim = 24; fx(s, 'dew', { x: t.x, y: t.y, n: y }); snd(s, 'dew'); }
       continue;
     }
-    if (d.kind === 'aura') continue;
+    if (d.kind === 'aura' || d.kind === 'buff') continue;
     if (t.anim > 0) t.anim--;
     if (t.cd > 0) { t.cd--; continue; }
     const S = stats(t);

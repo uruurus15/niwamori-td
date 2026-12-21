@@ -42,4 +42,5 @@ await import('./heal.mjs'); // テントウムシ
 await import('./sun.mjs'); // 日だまり
 await import('./vet.mjs'); // 名人
 await import('./batta.mjs'); // バッタ
+await import('./fuurin.mjs'); // 風鈴
 await import('./render-smoke.mjs'); // 描画が止まらないか（偽の canvas）
