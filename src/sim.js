@@ -126,6 +126,7 @@ export function relink(s) {
 export function buddyMul(t, k) { let m = 1; for (const b of t.buddy || []) if (b[k]) m *= b[k]; return m; }
 // 名人: その番人が追い払った数で位が上がり、攻撃が上がる（VET の数で 名人・達人）
 export const STINK_T = 240, STINK_R = 30; // カメムシの雲: STINK_T フレーム残り、半径 STINK_R の番人は2フレームに1度しか手が進まない
+export const MUKADE_SEG = 7, MUKADE_RAGE = 1.6;
 export const VET = [30, 100], VET_MUL = [1, 1.08, 1.15], VET_NAME = ['', '名人', '達人'];
 export const vetRank = t => (t.kills || 0) >= VET[1] ? 2 : (t.kills || 0) >= VET[0] ? 1 : 0;
 export function stats(t) {
@@ -198,6 +199,10 @@ export function step(s) {
     }
     e.d += e.spd * (e.curl > 0 ? 1.6 : 1) * (e.under ? 1.8 : e.fly && ENEMIES[e.id].hop ? HOP_K : 1 - e.slowNow);
     const p = posAt(s.paths[e.path], e.d); e.x = p.x; e.y = p.y; e.ang = p.ang;
+    if (ENEMIES[e.id].centi) { // 大ムカデ: 体の節は道の少し後ろ。体力が半分を切ると一度だけ怒って MUKADE_RAGE 倍の速さ
+      e.segs = []; for (let i = 1; i <= MUKADE_SEG; i++) { const q = posAt(s.paths[e.path], Math.max(0, e.d - i * 7)); e.segs.push({ x: q.x, y: q.y, ang: q.ang }); }
+      if (!e.rage && e.hp < e.maxHp * 0.5) { e.rage = true; e.spd *= MUKADE_RAGE; fx(s, 'rage', { x: e.x, y: e.y }); snd(s, 'boss'); }
+    }
     if (e.flash > 0) e.flash--;
     if (e.d >= s.paths[e.path].total) {
       e.dead = true; e.leaked = true;

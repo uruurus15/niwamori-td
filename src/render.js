@@ -105,6 +105,12 @@ export function createRenderer(canvas) {
         for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; P({ x: e.x, y: e.y - 4, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.6 - 0.5, life: 22, color: i % 2 ? '#a8e8ff' : '#fff', size: 1.5 }); }
         break;
       }
+      case 'rage': {
+        texts.push({ x: e.x, y: e.y - 18, s: '大ムカデが怒った！', t: 0, life: 90, c: '#ff8060', big: true });
+        P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.6, life: 26, color: '#ff6040' });
+        for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8, life: 24, color: i % 2 ? '#ff6040' : '#ffd040', size: 2 }); }
+        break;
+      }
       case 'stink': {
         texts.push({ x: e.x, y: e.y - 12, s: 'くさい！', t: 0, life: 50, c: '#c8e070' });
         for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.1, vy: Math.sin(a) * 0.8 - 0.2, life: 30, color: i % 2 ? '#a8c860' : '#d8e890', size: 2 }); }
@@ -373,6 +379,17 @@ export function createRenderer(canvas) {
 
   function drawEnemy(e) {
     const X = e.x, Y = e.y, a = e.ang, f = frame + e.wob;
+    if (e.segs) { // 大ムカデの体: 後ろの節から描く。足が波打つ。怒ると赤く
+      for (let i = e.segs.length - 1; i >= 0; i--) {
+        const q = e.segs[i], rr = 6.5 - i * 0.35, leg = Math.sin(f * (e.rage ? 0.5 : 0.3) + i * 1.1) * 2;
+        ctx.save(); ctx.translate(Math.round(q.x), Math.round(q.y)); ctx.rotate(q.ang);
+        ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(0, 3, rr, rr * 0.5, 0, 0, 6.28); ctx.fill();
+        ctx.strokeStyle = e.flash > 0 ? '#fff' : '#e8a030'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(leg, -rr + 1); ctx.lineTo(leg - 1, -rr - 3); ctx.moveTo(-leg, rr - 1); ctx.lineTo(-leg - 1, rr + 3); ctx.stroke();
+        ctx.fillStyle = e.flash > 0 ? '#fff' : e.rage ? (i % 2 ? '#a02018' : '#c03020') : (i % 2 ? '#4a2a1a' : '#5e3622'); ctx.beginPath(); ctx.ellipse(0, 0, 4.5, rr, 0, 0, 6.28); ctx.fill();
+        ctx.fillStyle = 'rgba(255,220,160,0.25)'; ctx.fillRect(-1, -rr + 1.5, 2, rr * 2 - 3);
+        ctx.restore();
+      }
+    }
     ctx.save(); ctx.translate(Math.round(X), Math.round(Y));
     const white = e.flash > 0;
     const C = c => (white ? '#fff' : c);
@@ -497,6 +514,15 @@ export function createRenderer(canvas) {
         ctx.fillStyle = '#2a1a10'; ctx.fillRect(6, -0.5, 5, 1); ctx.fillRect(10, -2, 1, 2);
         ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(-4, -3, 4, 1);
         ctx.fillStyle = '#2a1a10'; ctx.fillRect(-1, -5.5, 0.6, 11); break;
+      }
+      case 'mukade': { // 大ムカデの頭: 赤い頭に大きな顎と長い触角
+        const jaw = Math.sin(f * (e.rage ? 0.4 : 0.15)) * 0.35;
+        ctx.strokeStyle = C('#e8a030'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(5, -3); ctx.quadraticCurveTo(12, -9, 16, -6 + Math.sin(f * 0.2)); ctx.moveTo(5, 3); ctx.quadraticCurveTo(12, 9, 16, 6 - Math.sin(f * 0.2)); ctx.stroke();
+        ctx.fillStyle = C(e.rage ? '#e03020' : '#c04020'); ctx.beginPath(); ctx.ellipse(1, 0, 8, 7.5, 0, 0, 6.28); ctx.fill();
+        ctx.fillStyle = C('#ffd040'); ctx.save(); ctx.translate(7, -2.5); ctx.rotate(-jaw); ctx.fillRect(0, -1, 6, 2); ctx.restore(); ctx.save(); ctx.translate(7, 2.5); ctx.rotate(jaw); ctx.fillRect(0, -1, 6, 2); ctx.restore();
+        ctx.fillStyle = '#1a0a08'; ctx.fillRect(3, -4, 2, 2); ctx.fillRect(3, 2, 2, 2);
+        if (e.rage) { ctx.fillStyle = '#ffe070'; ctx.fillRect(3, -4, 1, 1); ctx.fillRect(3, 2, 1, 1); }
+        ctx.fillStyle = '#ffd040'; ctx.fillRect(-4, -10, 6, 2); ctx.fillRect(-4, -12, 1, 2); ctx.fillRect(-2, -13, 1, 3); ctx.fillRect(1, -12, 1, 2); break;
       }
       case 'slug': {
         const st = Math.sin(f * 0.08) * 1.5;

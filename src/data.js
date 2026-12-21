@@ -46,6 +46,7 @@ export const ENEMIES = {
   gold:   { name: '金色のチョウ', hp: 40, spd: 1.25, fly: true, dew: 45, r: 5, leak: 0, bonusBug: true },
   slug:   { name: 'なめくじ親分', hp: 1150, spd: 0.21, armor: 4, dew: 120, r: 10, boss: true, leak: 10 },
   queen:  { name: '女王バチ', hp: 900, spd: 0.19, fly: true, dew: 130, r: 10, boss: true, leak: 10, summon: 'hachi' },
+  mukade: { name: '大ムカデ', hp: 1300, spd: 0.22, armor: 3, dew: 130, r: 10, boss: true, leak: 10, centi: true }, // 体力が半分を切ると怒って速くなる
   crow:   { name: 'カラス', hp: 1250, spd: 0.31, fly: true, dew: 120, r: 10, boss: true, leak: 10 },
 };
 
@@ -122,7 +123,7 @@ export const STAGES = [
     deco: [[1, 2, 'tree'], [13, 7, 'pond'], [24, 8, 'rock'], [1, 9, 'tree'], [19, 1, 'flower'], [13, 14, 'tree']],
   },
   {
-    id: 10, name: '梅雨の紫陽花の小径', sub: '三方から・最後になめくじ親分', dew: 360, waves: 22, hpMul: 1.25, theme: 'ajisai', boss: 'slug',
+    id: 10, name: '梅雨の紫陽花の小径', sub: '三方から・最後に大ムカデ', dew: 360, waves: 22, hpMul: 1.25, theme: 'ajisai', boss: 'mukade',
     paths: [
       [[6, -1], [6, 4], [2, 4], [2, 9], [8, 9], [8, 13], [15, 13], [15, 7], [21, 7], [21, 11], [26, 11]],
       [[12, 16], [12, 13], [15, 13], [15, 7], [21, 7], [21, 11], [26, 11]],
