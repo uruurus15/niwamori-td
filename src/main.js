@@ -1,7 +1,7 @@
 // main.js — 画面・操作・ループ・保存
 import { ENDLESS, BUDDIES, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, ENEMIES, STAGES, upCost } from './data.js';
 import { ACH, checkAch } from './ach.js';
-import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, collectDrops, canPlace, stats, stars, LIVES, castRain, RAIN_CD, castSun, SUN_CD } from './sim.js';
+import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, collectDrops, canPlace, stats, stars, LIVES, castRain, RAIN_CD, castSun, SUN_CD, vetRank, VET, VET_NAME } from './sim.js';
 import { createRenderer, drawTower } from './render.js';
 import * as audio from './audio.js';
 import { VERSION } from './version.js';
@@ -321,7 +321,7 @@ function hudUpdate() {
     for (const b of selected.buddy || []) lines.push(`<span class="buddy">♪ ${b.name}: ${b.text}</span>`);
     const can = BUDDIES.filter(b => b.who === selected.id && !(selected.buddy || []).includes(b));
     for (const b of can) lines.push(`<span class="dim">となりに${TOWERS[b.need].name}で ${b.text}</span>`);
-    html = `<div class="ttl">${d.name} <span class="lv">${'★'.repeat(lv)}</span></div><div class="st">${lines.join('<br>')}</div><div class="st dim">追い払った ${selected.kills}</div>`;
+    html = `<div class="ttl">${d.name} <span class="lv">${'★'.repeat(lv)}</span></div><div class="st">${lines.join('<br>')}</div><div class="st dim">追い払った ${selected.kills}${vetRank(selected) ? '　<b style="color:' + (vetRank(selected) === 2 ? '#ffd040' : '#e8eef8') + '">' + VET_NAME[vetRank(selected)] + '</b>（攻撃 +' + (vetRank(selected) === 2 ? 15 : 8) + '%）' : '　<span class="dim">' + VET[0] + 'で名人</span>'}</div>`;
     $('sel-btns').classList.add('on');
     const uc = lv < 3 ? upCost(selected.id, lv) : 0;
     $('b-up').innerHTML = lv < 3 ? `強化 <i class="drop"></i>${uc} <small>U</small>` : '最大';

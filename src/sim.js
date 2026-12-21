@@ -124,11 +124,14 @@ export function relink(s) {
   }
 }
 export function buddyMul(t, k) { let m = 1; for (const b of t.buddy || []) if (b[k]) m *= b[k]; return m; }
+// 名人: その番人が追い払った数で位が上がり、攻撃が上がる（VET の数で 名人・達人）
+export const VET = [30, 100], VET_MUL = [1, 1.08, 1.15], VET_NAME = ['', '名人', '達人'];
+export const vetRank = t => (t.kills || 0) >= VET[1] ? 2 : (t.kills || 0) >= VET[0] ? 1 : 0;
 export function stats(t) {
-  const d = TOWERS[t.id], i = t.lv - 1;
+  const d = TOWERS[t.id], i = t.lv - 1, vm = VET_MUL[vetRank(t)];
   return {
     range: d.range * LV.range[i] * buddyMul(t, 'range') * (t.sun ? SUN_MUL : 1), rate: d.rate ? Math.round(d.rate * LV.rate[i] * buddyMul(t, 'rate')) : 0,
-    dmg: d.dmg ? d.dmg * LV.dmg[i] * buddyMul(t, 'dmg') * (t.sun ? SUN_MUL : 1) : 0, yield: d.yield ? Math.round(d.yield[i] * (t.sun ? SUN_FARM : 1)) : 0, dps: d.dps ? d.dps * LV.dmg[i] * buddyMul(t, 'dps') * (t.sun ? SUN_MUL : 1) : 0, slow: d.slow ? LV.slow[i] : 0,
+    dmg: d.dmg ? d.dmg * LV.dmg[i] * buddyMul(t, 'dmg') * (t.sun ? SUN_MUL : 1) * vm : 0, yield: d.yield ? Math.round(d.yield[i] * (t.sun ? SUN_FARM : 1)) : 0, dps: d.dps ? d.dps * LV.dmg[i] * buddyMul(t, 'dps') * (t.sun ? SUN_MUL : 1) * vm : 0, slow: d.slow ? LV.slow[i] : 0,
     splash: d.splash ? d.splash * (1 + 0.1 * i) : 0,
     web: d.web ? d.web + 0.07 * i : 0, webT: d.webT ? Math.round(d.webT * (1 + 0.3 * i) * buddyMul(t, 'webT')) : 0,
   };
@@ -288,7 +291,7 @@ function damage(s, e, amt, by, pierce, quiet) {
   if (!quiet) e.flash = 4;
   if (e.hp <= 0) {
     e.dead = true; s.kills++; if (e.id === 'gold') s.goldKills = (s.goldKills || 0) + 1;
-    if (by) by.kills++;
+    if (by) { by.kills++; if (by.kills === VET[0] || by.kills === VET[1]) { fx(s, 'vet', { x: by.x, y: by.y, rank: vetRank(by) }); snd(s, 'buddy'); } }
     const E = ENEMIES[e.id];
     s.dew += E.dew;
     if (E.bonusBug) { s.goldGot = (s.goldGot || 0) + 1; fx(s, 'goldGot', { x: e.x, y: e.y, n: E.dew }); snd(s, 'buddy'); }

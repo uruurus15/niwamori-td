@@ -120,6 +120,7 @@ export function createRenderer(canvas) {
       case 'dew': texts.push({ x: e.x, y: e.y - 10, s: '+' + e.n, t: 0, life: 44, c: '#9fe0ff' }); for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y - 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 26, color: '#bfe8ff', size: 1 }); P({ ring: true, x: e.x, y: e.y - 2, size: 3, grow: 0.6, life: 16, color: 'rgba(160,210,255,0.9)' }); break;
       case 'leak': goalShake = 20; texts.push({ x: e.x, y: e.y - 8, s: '-' + e.n, t: 0, life: 50, c: '#ff7070' }); break;
       case 'place': pops.set(e.uid, { t: 0, kind: 'place' }); P({ ring: true, x: e.x, y: e.y + 4, size: 3, grow: 1.2, life: 14, color: 'rgba(255,255,255,0.7)' }); for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.8, life: 20, color: '#c8b088' }); break;
+      case 'vet': for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 - 0.4, life: 34, color: e.rank === 2 ? '#ffd040' : '#e8eef8', size: 1.5, add: true }); } texts.push({ x: e.x, y: e.y - 14, s: e.rank === 2 ? '達人！' : '名人！', t: 0, life: 80, c: e.rank === 2 ? '#ffd040' : '#ffffff', big: true }); break;
       case 'upgrade': pops.set(e.uid, { t: 0, kind: 'up' }); for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); if (e.lv >= 3) for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; P({ x: e.x, y: e.y + 2, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 0.7 - 0.3, life: 34, color: i % 2 ? '#ffd040' : '#fff8d0', size: 1.5 }); } break;
       case 'sell': for (let i = 0; i < 10; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 20, color: '#9fe0ff' }); break;
     }
@@ -619,5 +620,11 @@ export function drawTower(ctx, t, frame, sel) {
   }
   // 段階の星
   for (let i = 0; i < (t.lv || 1) - 1; i++) { ctx.fillStyle = '#fff2a0'; ctx.fillRect(X - 3 + i * 5, Y + 6, 2, 2); }
+  // 名人・達人の印（右上の小さな花の徽章。名人は銀、達人は金）
+  const vk = t.kills >= 100 ? 2 : t.kills >= 30 ? 1 : 0;
+  if (vk) { const bx = X + 7, by = Y - 8, col = vk === 2 ? '#ffd040' : '#dfe6f0';
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.arc(bx, by + 0.5, 3.4, 0, 6.28); ctx.fill();
+    ctx.fillStyle = col; for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.5708; ctx.beginPath(); ctx.arc(bx + Math.cos(a) * 1.6, by + Math.sin(a) * 1.6, 1.2, 0, 6.28); ctx.fill(); }
+    ctx.fillStyle = vk === 2 ? '#c05020' : '#8090a8'; ctx.fillRect(bx - 0.5, by - 0.5, 1, 1); }
   if (sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(X - 8.5, Y - 9.5, 17, 18); }
 }
