@@ -9,6 +9,7 @@ const TH = {
   dusk:  { g1: '#7a9a4a', g2: '#84a452', g3: '#6c8a40', dirt: '#b07a50', dirt2: '#9c6a44', edge: '#7a5634', dark: 0.12, tint: 'rgba(255,140,60,0.10)' },
   autumn: { g1: '#98a04c', g2: '#a2aa54', g3: '#888f42', dirt: '#b47c4a', dirt2: '#a06c42', edge: '#7c5636', dark: 0.04, tint: 'rgba(255,140,50,0.09)' },
   frost: { g1: '#8fae9c', g2: '#99b8a6', g3: '#7f9e8e', dirt: '#a89a86', dirt2: '#988a78', edge: '#786c5c', dark: 0.06, tint: 'rgba(200,225,255,0.12)' },
+  ajisai: { g1: '#5c9866', g2: '#64a26e', g3: '#528a5c', dirt: '#8c7a64', dirt2: '#7e6c58', edge: '#5e5244', dark: 0.12, tint: 'rgba(140,160,255,0.09)' },
   storm: { g1: '#5c7a4a', g2: '#648252', g3: '#506c40', dirt: '#8a7458', dirt2: '#7c684e', edge: '#62523e', dark: 0.25 },
 };
 function hash(x, y, k = 0) { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -65,6 +66,12 @@ export function createRenderer(canvas) {
     else if (kind === 'tree') { g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(x + 9, y + 13, 8, 3, 0, 0, 6.28); g.fill(); g.fillStyle = '#6a4a2a'; g.fillRect(x + 7, y + 8, 3, 6); g.fillStyle = '#3f7a32'; g.beginPath(); g.arc(x + 8, y + 5, 7, 0, 6.28); g.fill(); g.fillStyle = '#5a9a44'; g.beginPath(); g.arc(x + 6, y + 3, 4, 0, 6.28); g.fill(); }
     else if (kind === 'flower') { for (let i = 0; i < 3; i++) { const fx = x + 3 + i * 5, fy = y + 5 + (i % 2) * 4; g.fillStyle = ['#ff8aa0', '#ffe070', '#c8a0ff'][(i + k) % 3]; g.fillRect(fx - 1, fy, 3, 3); g.fillStyle = '#fff4c0'; g.fillRect(fx, fy + 1, 1, 1); } }
     else if (kind === 'well') { g.fillStyle = '#6a6a66'; g.beginPath(); g.arc(x + 16, y + 17, 12, 0, 6.28); g.fill(); g.fillStyle = '#2a3a4a'; g.beginPath(); g.arc(x + 16, y + 17, 8, 0, 6.28); g.fill(); g.fillStyle = '#7a5a3a'; g.fillRect(x + 4, y + 2, 2, 14); g.fillRect(x + 26, y + 2, 2, 14); g.fillRect(x + 3, y + 1, 26, 3); }
+    else if (kind === 'ajisai') { // 紫陽花: 葉の上に青・紫・桃の小さな花の毬
+      g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(x + 8, y + 13, 8, 3, 0, 0, 6.28); g.fill();
+      g.fillStyle = '#3e7a44'; g.beginPath(); g.ellipse(x + 4, y + 10, 4, 3, -0.4, 0, 6.28); g.ellipse(x + 12, y + 10, 4, 3, 0.4, 0, 6.28); g.fill();
+      const cols = [['#6a8ae8', '#8aa8ff'], ['#a87ae0', '#c8a0ff'], ['#e888b8', '#ffb0d0']], pal = cols[k % 3], pal2 = cols[(k + 1) % 3];
+      for (const [bx, by, pp] of [[5, 6, pal], [11, 5, pal2], [8, 3, pal]]) { g.fillStyle = pp[0]; g.beginPath(); g.arc(x + bx, y + by, 3.6, 0, 6.28); g.fill(); g.fillStyle = pp[1]; for (let i = 0; i < 4; i++) g.fillRect(x + bx - 2 + (i % 2) * 2, y + by - 2 + (i >> 1) * 2, 1, 1); }
+    }
     else if (kind === 'pot') { g.fillStyle = '#b0603a'; g.fillRect(x + 4, y + 8, 9, 7); g.fillStyle = '#c87048'; g.fillRect(x + 3, y + 7, 11, 2); g.fillStyle = '#4f9a4a'; g.beginPath(); g.arc(x + 8, y + 5, 4, 0, 6.28); g.fill(); }
   }
 
@@ -148,6 +155,8 @@ export function createRenderer(canvas) {
     // 天気
     if (s && parts.length < 260) {
       const theme = s.st.theme;
+      if (theme === 'ajisai' && frame % 3 === 0) P({ x: Math.random() * 416, y: OY, vx: -0.25, vy: 3.2, life: 75, color: 'rgba(200,215,255,0.35)', size: 1, rain: true });
+      if (theme === 'ajisai' && frame % 20 === 0) { const rx = Math.random() * 416, ry = OY + Math.random() * 256; P({ ring: true, x: rx, y: ry, size: 1, grow: 0.25, life: 26, color: 'rgba(210,225,255,0.4)' }); }
       if (theme === 'rain' && frame % 2 === 0) P({ x: Math.random() * 416, y: OY, vx: -0.4, vy: 4, life: 60, color: 'rgba(200,220,255,0.45)', size: 1, rain: true });
       if (theme === 'storm' && frame % 3 === 0) P({ x: Math.random() * 300 + 140, y: OY + Math.random() * 256, vx: -2.2, vy: 0.4, life: 80, color: 'rgba(120,150,80,0.7)', size: 2, leaf: true });
       if (theme === 'autumn' && frame % 5 === 0) P({ x: Math.random() * 440, y: OY, vx: -0.5 + Math.random() * 0.3, vy: 0.45 + Math.random() * 0.3, life: 460, color: ['#e0502a', '#f08a30', '#d83a28', '#f0b040'][Math.floor(Math.random() * 4)], size: 2, leaf: true });
