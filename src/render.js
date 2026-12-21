@@ -1,6 +1,6 @@
 // render.js — 菜園の手続き描画
 import { SHISHI_T, SHISHI_R, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, ENEMIES } from './data.js';
-import { stats, tileCenter } from './sim.js';
+import { stats, tileCenter, HOP_P, HOP_L } from './sim.js';
 
 const TH = {
   day:   { g1: '#6fae4a', g2: '#79b851', g3: '#5f9a3e', dirt: '#b48a5a', dirt2: '#a27a4c', edge: '#8a6a40', dark: 0 },
@@ -79,7 +79,7 @@ export function createRenderer(canvas) {
       case 'sting': P({ ring: true, x: e.x, y: e.y, size: e.r * 0.5, grow: 1.2, life: 10, color: '#ffd040' }); for (let i = 0; i < 6; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 12, color: '#ffe080' }); break;
       case 'spore': for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, d = Math.random() * e.r; P({ x: e.x + Math.cos(a) * d * 0.3, y: e.y + Math.sin(a) * d * 0.3, vx: Math.cos(a) * d / 30, vy: Math.sin(a) * d / 30 - 0.1, life: 40, color: 'rgba(190,120,230,0.7)', size: 2 }); } break;
       case 'kill': {
-        const col = { aphid: '#9ad050', ant: '#3a2a2a', snail: '#c8a070', cater: '#8ac040', moth: '#d8c8a0', beetle: '#4a3020', slug: '#a08060', crow: '#2a2a34', pill: '#62626e', hachi: '#e8b830', queen: '#d89a20', kera: '#8a5a32', gold: '#ffe070' }[e.id] || '#fff';
+        const col = { aphid: '#9ad050', ant: '#3a2a2a', snail: '#c8a070', cater: '#8ac040', moth: '#d8c8a0', beetle: '#4a3020', slug: '#a08060', crow: '#2a2a34', pill: '#62626e', hachi: '#e8b830', queen: '#d89a20', kera: '#8a5a32', batta: '#6aa83a', gold: '#ffe070' }[e.id] || '#fff';
         if (ENEMIES[e.id].boss) { shake = 14; P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.2, life: 22, color: '#fff4c0' }); }
         else P({ ring: true, x: e.x, y: e.y, size: 2, grow: 0.9, life: 10, color: 'rgba(255,255,255,0.8)' });
         for (let i = 0; i < (ENEMIES[e.id].boss ? 40 : 8); i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.2, vy: (Math.random() - 0.5) * 2.2 - 0.6, g: 0.06, life: 26, color: col });
@@ -111,6 +111,8 @@ export function createRenderer(canvas) {
         break;
       }
       case 'goldAway': texts.push({ x: e.x - 20, y: e.y - 10, s: 'チョウが逃げた', t: 0, life: 60, c: '#e8d8a0' }); break;
+      case 'hop': for (let i = 0; i < 4; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + 3, vx: (Math.random() - 0.5) * 1.2, vy: -0.4 - Math.random() * 0.5, grav: 0.06, life: 14, color: '#a8c878', size: 1.5 }); break;
+      case 'land': P({ ring: true, x: e.x, y: e.y + 3, size: 2, grow: 0.6, life: 10, color: 'rgba(200,230,150,0.7)' }); break;
       case 'dig': for (let i = 0; i < 9; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -0.6 - Math.random() * (e.up ? 1.4 : 0.8), grav: 0.08, life: 22, color: i % 2 ? '#8a6440' : '#5a4028', size: 1.5 }); break;
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
       case 'shishi': P({ ring: true, x: e.x, y: e.y, size: 8, grow: 2.6, life: 22, color: 'rgba(200,230,255,0.85)' }); texts.push({ x: e.x - 10, y: e.y - 16, s: 'カコン', t: 0, life: 40, c: '#e8f4ff' }); break;
@@ -351,6 +353,17 @@ export function createRenderer(canvas) {
         ctx.fillRect(-3, -3, 1.5, 1.5); ctx.fillRect(-3, 2, 1.5, 1.5); ctx.fillRect(0, -3.5, 1.5, 1.5); ctx.fillRect(0, 2.5, 1.5, 1.5);
         ctx.beginPath(); ctx.arc(4, 0, 2.2, -1.6, 1.6); ctx.fill(); // 頭
         ctx.fillStyle = '#fff'; ctx.fillRect(4, -1.5, 1, 1); ctx.fillRect(4, 0.5, 1, 1);
+        break;
+      }
+      case 'batta': { // バッタ: 細長い緑の体と大きな後ろあし。跳んでいる間は上に浮き、影だけ道に残る
+        const air = e.fly, k = air ? ((e.jT % HOP_P) - (HOP_P - HOP_L)) / HOP_L : 0, h = air ? Math.sin(k * Math.PI) * 9 : 0;
+        if (air) { ctx.rotate(-a); ctx.fillStyle = 'rgba(0,0,0,' + (0.22 - h * 0.012).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(0, 3, 5 - h * 0.2, 2.2, 0, 0, 6.28); ctx.fill(); ctx.translate(0, -h); ctx.rotate(a); }
+        ctx.fillStyle = C('#6aa83a'); ctx.beginPath(); ctx.ellipse(0, 0, 6, 2.4, 0, 0, 6.28); ctx.fill();
+        ctx.fillStyle = C('#88c450'); ctx.beginPath(); ctx.ellipse(4.5, 0, 2.4, 2.2, 0, 0, 6.28); ctx.fill();
+        ctx.strokeStyle = C('#4a7a28'); ctx.lineWidth = 1.2; const sp = air ? 3 : 0;
+        ctx.beginPath(); ctx.moveTo(-1, -2); ctx.lineTo(-4 - sp, -5); ctx.lineTo(-7 - sp, -2 - sp * 0.3); ctx.moveTo(-1, 2); ctx.lineTo(-4 - sp, 5); ctx.lineTo(-7 - sp, 2 + sp * 0.3); ctx.stroke();
+        if (air) { ctx.fillStyle = 'rgba(200,240,170,0.55)'; ctx.beginPath(); ctx.ellipse(-1, -3, 4, 1.6, -0.3, 0, 6.28); ctx.ellipse(-1, 3, 4, 1.6, 0.3, 0, 6.28); ctx.fill(); }
+        ctx.fillStyle = '#000'; ctx.fillRect(5, -1, 1, 1); ctx.strokeStyle = '#4a7a28'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(6, -1); ctx.lineTo(9, -3); ctx.moveTo(6, 1); ctx.lineTo(9, 3); ctx.stroke(); ctx.lineWidth = 1;
         break;
       }
       case 'kera': { // ケラ: 茶色い体と大きな前あし

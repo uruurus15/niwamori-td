@@ -139,6 +139,7 @@ export function stats(t) {
 
 // ---------- 毎フレーム ----------
 export const HEAL_T = 240, HEAL_R = 38, HEAL_K = 0.07;
+export const HOP_P = 100, HOP_L = 18, HOP_K = 4;
 export function step(s) {
   if (s.drops) for (let i = s.drops.length - 1; i >= 0; i--) if (++s.drops[i].t >= DROP_LIFE) s.drops.splice(i, 1);
   s.fx = [];
@@ -188,7 +189,13 @@ export function step(s) {
       if (!e.under && e.bT >= 150) { e.under = true; e.bT = 0; e.slowNow = 0; e.web = 0; e.poison = 0; fx(s, 'dig', { x: e.x, y: e.y }); }
       else if (e.under && e.bT >= 60) { e.under = false; e.bT = 0; fx(s, 'dig', { x: e.x, y: e.y, up: true }); snd(s, 'dig'); }
     }
-    e.d += e.spd * (e.curl > 0 ? 1.6 : 1) * (e.under ? 1.8 : 1 - e.slowNow);
+    if (ENEMIES[e.id].hop) { // バッタ: HOP_P フレームごとに HOP_L フレーム跳ぶ（宙＝飛ぶ虫あつかい、速い）。蜘蛛の糸にかかっている間は跳べない
+      e.jT = (e.jT || 0) + 1;
+      const k = e.jT % HOP_P, up = k >= HOP_P - HOP_L && !(e.web > 0);
+      if (up && !e.fly) { e.fly = true; e.slowNow = 0; fx(s, 'hop', { x: e.x, y: e.y }); }
+      else if (!up && e.fly) { e.fly = false; fx(s, 'land', { x: e.x, y: e.y }); }
+    }
+    e.d += e.spd * (e.curl > 0 ? 1.6 : 1) * (e.under ? 1.8 : e.fly && ENEMIES[e.id].hop ? HOP_K : 1 - e.slowNow);
     const p = posAt(s.paths[e.path], e.d); e.x = p.x; e.y = p.y; e.ang = p.ang;
     if (e.flash > 0) e.flash--;
     if (e.d >= s.paths[e.path].total) {
@@ -346,4 +353,4 @@ export function castSun(s) {
 }
 
 export function stars(s) { return s.over !== 'win' ? 0 : s.lives >= 18 ? 3 : s.lives >= 10 ? 2 : 1; }
-export { STAGES };
+export { STAGES, spawn };
