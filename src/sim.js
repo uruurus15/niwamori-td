@@ -337,7 +337,7 @@ export const SUN_CD = 60 * 60, SUN_FIRST = 60 * 30, SUN_TIME = 60 * 8, SUNNY_K =
 export function castSun(s) {
   if (s.over || s.sunCd > 0 || s.firstWait || !s.towers.length) { snd(s, 'no'); return false; }
   s.sunCd = SUN_CD; s.sunT = SUN_TIME; s.suns++;
-  for (const t of s.towers) if (t.cd > 0) t.cd = Math.round(t.cd / SUNNY_K);
+  for (const t of s.towers) if (t.cd > 0 && TOWERS[t.id].kind !== 'farm' && TOWERS[t.id].kind !== 'aura') t.cd = Math.round(t.cd / SUNNY_K);
   snd(s, 'sunny'); fx(s, 'sunny', {});
   return true;
 }
