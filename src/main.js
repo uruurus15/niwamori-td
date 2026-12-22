@@ -3,6 +3,8 @@ import { ENDLESS, BUDDIES, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, EN
 import { ACH, checkAch } from './ach.js';
 import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, collectDrops, canPlace, stats, stars, LIVES, castRain, RAIN_CD, castSun, SUN_CD, throwPeb, pebTarget, vetRank, VET, VET_NAME } from './sim.js';
 import { createRenderer, drawTower } from './render.js';
+import { bakeGarden } from './garden.js';
+import { woodTex } from './props.js';
 import * as audio from './audio.js';
 import { VERSION } from './version.js';
 
@@ -60,7 +62,7 @@ function show(name) {
   if (name !== mode) shownAt = performance.now();
   mode = name;
   for (const n of screens) $('scr-' + n).classList.toggle('on', n === name);
-  $('ui').classList.toggle('on', name === 'play' || name === 'pause');
+  $('ui').classList.toggle('on', name === 'play' || name === 'pause'); if (name !== 'play') $('banner').classList.remove('go');
   const first = document.querySelector('#scr-' + name + ' button:not([disabled])');
   if (first) first.focus({ preventScroll: true });
 }
@@ -85,10 +87,14 @@ $('ver').textContent = 'v' + VERSION;
 
 function unlocked(i) { return i === 0 || (save.stars[STAGES[i - 1].id] || 0) > 0; }
 function starStr(n) { return '★'.repeat(n) + '<span class="off">' + '★'.repeat(3 - n) + '</span>'; }
+// 庭の小さな絵（カードの地）
+const thumbs = new Map();
+function thumb(st) { if (!thumbs.has(st.id)) { const src = bakeGarden(st, 1).c, c = document.createElement('canvas'); c.width = 416; c.height = 208; c.getContext('2d').drawImage(src, 0, 30, 416, 208, 0, 0, 416, 208); thumbs.set(st.id, `url(${c.toDataURL('image/jpeg', 0.86)})`); } return thumbs.get(st.id); }
+for (const [k, tone, p, sd, v] of [['--wood', [[52, 30, 16], [112, 70, 38], [160, 108, 62]], 5, 3, true], ['--plank', [[84, 50, 26], [156, 102, 58], [204, 150, 92]], 1, 8, false], ['--bar', [[46, 27, 15], [100, 62, 34], [146, 96, 54]], 2, 5, false]]) wrap.style.setProperty(k, `url(${woodTex(v ? 200 : 480, v ? 480 : 64, tone, p, sd, v)})`);
 function renderStages() {
   const box = $('stages'); box.innerHTML = '';
   STAGES.forEach((st, i) => {
-    const b = document.createElement('button'); b.className = 'stage ' + st.theme;
+    const b = document.createElement('button'); b.className = 'stage ' + st.theme; b.style.setProperty('--th', thumb(st));
     const ok = unlocked(i), n = save.stars[st.id] || 0;
     b.innerHTML = `<span class="no">${st.id}</span><span class="nm">${st.name}</span><span class="sb">${ok ? st.sub + '・' + st.waves + '波' : 'ひとつ前をクリアすると開く'}</span><span class="st">${starStr(n)}</span>`;
     if (!ok) { b.classList.add('locked'); b.disabled = true; }
@@ -97,14 +103,14 @@ function renderStages() {
   });
   { // 終わりのない庭
     const ok = (save.stars[ENDLESS.unlockAfter] || 0) > 0;
-    const b = document.createElement('button'); b.className = 'stage endless';
+    const b = document.createElement('button'); b.className = 'stage endless'; b.style.setProperty('--th', thumb(ENDLESS));
     b.innerHTML = `<span class="no">∞</span><span class="nm">${ENDLESS.name}</span><span class="sb">${ok ? ENDLESS.sub + '・10波ごとに親分' : ENDLESS.unlockAfter + '面をクリアすると開く'}</span><span class="st">${save.endless ? '記録 ' + save.endless + ' 波' : ''}</span>`;
     if (!ok) { b.classList.add('locked'); b.disabled = true; }
     b.addEventListener('click', () => { if (performance.now() - shownAt < 400) return; audio.unlock(); audio.play('click'); startStage(-1); });
     box.appendChild(b);
   }
   const tot = Object.values(save.stars).reduce((a, b) => a + b, 0);
-  $('title-info').textContent = tot ? `集めた星 ${tot} / ${STAGES.length * 3}` : '';
+  const ti = document.createElement('div'); ti.id = 'title-info'; ti.innerHTML = `<small>集めた星</small><b>★ ${tot}</b><small>/ ${STAGES.length * 3}</small>`; box.appendChild(ti);
 }
 
 // ---------- 番人のボタン ----------
@@ -114,9 +120,9 @@ function buildSide() {
   TOWER_KEYS.forEach((id, i) => {
     const d = TOWERS[id];
     const b = document.createElement('button'); b.className = 'tb';
-    const cv = document.createElement('canvas'); cv.width = 20; cv.height = 20;
-    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-    drawTower(g, { id, x: 10, y: 10, lv: 1, ang: -1.57, anim: 0 }, 0);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 112;
+    const g = cv.getContext('2d'); g.scale(4, 4);
+    drawTower(g, { id, x: 14, y: id === 'scare' ? 19 : 17.5, lv: 1, ang: -1.2, anim: 0 }, 0);
     b.appendChild(cv);
     b.insertAdjacentHTML('beforeend', `<span class="nm">${d.name}</span><span class="cost"><i class="drop"></i>${d.cost}</span><span class="key">${i + 1}</span>`);
     b.addEventListener('click', () => { audio.unlock(); toggleBuild(id); });
@@ -240,7 +246,7 @@ window.addEventListener('keydown', e => {
     }
     return;
   }
-  if (e.code === 'Escape') { if (mode === 'pause') show('play'); else if (mode === 'howto') show('title'); }
+  if (e.code === 'Escape') { if (mode === 'pause') show('play'); else if (mode === 'howto' || mode === 'ach') show('title'); }
 });
 
 $('b-wave').addEventListener('click', () => { audio.unlock(); doCall(); });
@@ -362,19 +368,10 @@ function frame(t) {
   } else if (s && (mode === 'pause' || mode === 'result')) {
     R.draw(s, {});
   } else {
-    if (!titleGame) titleGame = demoGame();
-    R.tick(titleGame); R.draw(titleGame, {});
+    R.title();
   }
   if (msgT > 0 && --msgT === 0) $('msg').classList.remove('on');
 }
-let titleGame = null;
-function demoGame() {
-  const g = newGame(1);
-  place(g, 'frog', 5, 5); place(g, 'hive', 9, 11); place(g, 'lens', 15, 7); place(g, 'mush', 20, 11); place(g, 'scare', 12, 3);
-  g.fx = [];
-  return g;
-}
-
 renderStages();
 show('title');
 window.__nw = { get s() { return s; }, startStage, show, save: () => save, version: VERSION, step, place, upgrade, callWave, flushFx: () => flushFx(), R };
