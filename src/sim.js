@@ -25,7 +25,7 @@ export function newGame(stageIdx) {
   const st = stageIdx === -1 ? ENDLESS : STAGES[stageIdx];
   const s = {
     stage: stageIdx, st, f: 0, lives: LIVES, dew: st.dew, waves: makeWaves(st), wave: 0, cd: 60 * 30, firstWait: true,
-    spawnQ: [], enemies: [], towers: [], stinks: [], shots: [], fx: [], over: null, kills: 0, leaks: 0, uid: 1, spent: 0, rainCd: RAIN_FIRST, rainT: 0, rains: 0, sunCd: SUN_FIRST, sunT: 0, suns: 0,
+    spawnQ: [], enemies: [], towers: [], stinks: [], shots: [], fx: [], over: null, kills: 0, leaks: 0, uid: 1, spent: 0, rainCd: RAIN_FIRST, rainT: 0, rains: 0, sunCd: SUN_FIRST, sunT: 0, suns: 0, peb: PEB_MAX, pebT: 0, pebs: [],
   };
   s.paths = st.paths.map(buildPath);
   // マスの状態: 0 空き 1 道 2 飾り 3 番人
@@ -157,6 +157,7 @@ export function step(s) {
   if (s.rainT > 0) s.rainT--;
   if (s.sunCd > 0 && !s.firstWait) s.sunCd--;
   if (s.sunT > 0) s.sunT--;
+  updatePebs(s);
   for (const e of s.enemies) { e.slowNow = s.rainT > 0 ? (e.boss ? 0.2 : 0.4) : 0; if (e.web > 0) { e.web--; e.slowNow = Math.max(e.slowNow, e.boss ? e.webK * 0.5 : e.webK); } }
   for (const t of s.towers) if (TOWERS[t.id].kind === 'aura') {
     const S = stats(t);
@@ -368,6 +369,43 @@ export function castSun(s) {
   for (const t of s.towers) if (t.cd > 0 && TOWERS[t.id].kind !== 'farm' && TOWERS[t.id].kind !== 'aura') t.cd = Math.round(t.cd / SUNNY_K);
   snd(s, 'sunny'); fx(s, 'sunny', {});
   return true;
+}
+
+// つぶて: 虫をクリックすると小石を投げる。PEB_MAX 個まで持てて、PEB_CD フレームに1個もどる
+export const PEB_MAX = 3, PEB_CD = 100, PEB_FLY = 11, PEB_R = 16, PEB_BACK = 9, PEB_BONUS = 2;
+export function pebDmg(s) { return Math.round(7 + s.wave * 1.6); }
+export function pebTarget(s, x, y) { // いちばん近い虫（地中の虫には当てられない）
+  let best = null, bv = Infinity;
+  for (const e of s.enemies) { if (e.dead || e.under) continue; const v = Math.hypot(e.x - x, e.y - y) - e.r; if (v < 8 && v < bv) { bv = v; best = e; } }
+  return best;
+}
+export function throwPeb(s, x, y) {
+  if (s.over) return false;
+  const e = pebTarget(s, x, y); if (!e) return false;
+  if (s.peb <= 0) { snd(s, 'no'); fx(s, 'pebNo', { x, y }); return false; }
+  s.peb--; s.pebs.push({ tgt: e, x0: s.goal ? OX + s.goal[0] * T + 8 : x, y0: s.goal ? OY + s.goal[1] * T + 4 : y + 60, x: e.x, y: e.y, t: 0 });
+  s.pebThrown = (s.pebThrown || 0) + 1; snd(s, 'throw');
+  return true;
+}
+function updatePebs(s) {
+  if (s.peb < PEB_MAX && ++s.pebT >= PEB_CD) { s.pebT = 0; s.peb++; }
+  if (!s.pebs.length) return;
+  for (const q of s.pebs) {
+    if (!q.tgt.dead) { q.x = q.tgt.x; q.y = q.tgt.y; }
+    if (++q.t < PEB_FLY) continue;
+    q.dead = true;
+    const dmg = pebDmg(s), k0 = s.kills;
+    snd(s, 'peb'); fx(s, 'peb', { x: q.x, y: q.y });
+    for (const e of [...s.enemies]) {
+      if (e.dead || e.under || Math.hypot(e.x - q.x, e.y - q.y) > PEB_R + e.r) continue;
+      const d = e === q.tgt ? dmg : Math.round(dmg / 2);
+      damage(s, e, d, null, false); fx(s, 'hit', { x: e.x, y: e.y, n: Math.max(1, d - e.armor), big: e === q.tgt });
+      if (!e.dead && !e.boss && e === q.tgt) e.d = Math.max(0, e.d - PEB_BACK); // 当たった虫は少しもどる
+    }
+    const n = s.kills - k0;
+    if (n > 0) { s.dew += n * PEB_BONUS; s.pebKills = (s.pebKills || 0) + n; fx(s, 'pebKill', { x: q.x, y: q.y, n: n * PEB_BONUS }); }
+  }
+  s.pebs = s.pebs.filter(q => !q.dead);
 }
 
 export function stars(s) { return s.over !== 'win' ? 0 : s.lives >= 18 ? 3 : s.lives >= 10 ? 2 : 1; }

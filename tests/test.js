@@ -45,4 +45,5 @@ await import('./batta.mjs'); // バッタ
 await import('./fuurin.mjs'); // 風鈴
 await import('./kame.mjs'); // カメムシ
 await import('./mukade.mjs'); // 大ムカデ
+await import('./pebble.mjs'); // つぶて
 await import('./render-smoke.mjs'); // 描画が止まらないか（偽の canvas）

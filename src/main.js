@@ -1,7 +1,7 @@
 // main.js — 画面・操作・ループ・保存
 import { ENDLESS, BUDDIES, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, TOWER_KEYS, ENEMIES, STAGES, upCost } from './data.js';
 import { ACH, checkAch } from './ach.js';
-import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, collectDrops, canPlace, stats, stars, LIVES, castRain, RAIN_CD, castSun, SUN_CD, vetRank, VET, VET_NAME } from './sim.js';
+import { newGame, step, place, upgrade, sell, sellValue, cycleMode, callWave, collectDrops, canPlace, stats, stars, LIVES, castRain, RAIN_CD, castSun, SUN_CD, throwPeb, pebTarget, vetRank, VET, VET_NAME } from './sim.js';
 import { createRenderer, drawTower } from './render.js';
 import * as audio from './audio.js';
 import { VERSION } from './version.js';
@@ -187,6 +187,7 @@ function endStage() {
 }
 
 // ---------- マウス ----------
+let mpos = null; // マウスの位置（つぶての照準）
 function toInternal(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * VW, y: (e.clientY - r.top) / r.height * VH }; }
 function tileAt(p) {
   const c = Math.floor((p.x - OX) / T), r = Math.floor((p.y - OY) / T);
@@ -195,12 +196,12 @@ function tileAt(p) {
 }
 canvas.addEventListener('mousemove', e => {
   if (!s) return;
-  const pi = toInternal(e);
+  const pi = toInternal(e); mpos = pi;
   if (mode === 'play' && collectDrops(s, pi.x, pi.y)) flushFx();
   const t = tileAt(pi);
   hover = t ? { ...t, ok: canPlace(s, t.c, t.r) && (!build || s.dew >= TOWERS[build].cost) } : null;
 });
-canvas.addEventListener('mouseleave', () => { hover = null; });
+canvas.addEventListener('mouseleave', () => { hover = null; mpos = null; });
 canvas.addEventListener('contextmenu', e => { e.preventDefault(); build = null; selected = null; });
 canvas.addEventListener('mousedown', e => {
   if (mode !== 'play' || !s || e.button !== 0) return;
@@ -209,6 +210,7 @@ canvas.addEventListener('mousedown', e => {
   if (collectDrops(s, pi.x, pi.y)) { flushFx(); return; }
   const t = tileAt(pi); if (!t) return;
   const tw = s.towers.find(o => o.c === t.c && o.r === t.r);
+  if (!tw && !(build && canPlace(s, t.c, t.r)) && pebTarget(s, pi.x, pi.y)) { throwPeb(s, pi.x, pi.y); flushFx(); return; } // 虫をクリック: つぶて
   if (build) {
     if (tw) { selected = tw; build = null; return; }
     const ok = place(s, build, t.c, t.r);
@@ -355,7 +357,7 @@ function frame(t) {
     // 勝ったときは少しお祝いを見せてから結果へ（負けはすぐ）
     if (s.over && !finished) { if (s.over === 'win' && (winWait = (winWait || 0) + dt) < 2) { /* お祝い中 */ } else { winWait = 0; endStage(); } }
     if (hover) hover.ok = canPlace(s, hover.c, hover.r) && (!build || s.dew >= TOWERS[build].cost);
-    R.draw(s, { build, hover, selected });
+    R.draw(s, { build, hover, selected, mouse: mpos });
     hudUpdate();
   } else if (s && (mode === 'pause' || mode === 'result')) {
     R.draw(s, {});

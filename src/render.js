@@ -1,6 +1,6 @@
 // render.js — 菜園の手続き描画
 import { SHISHI_T, SHISHI_R, T, COLS, ROWS, OX, OY, VW, VH, TOWERS, ENEMIES } from './data.js';
-import { stats, tileCenter, HOP_P, HOP_L } from './sim.js';
+import { stats, tileCenter, HOP_P, HOP_L, pebTarget, PEB_FLY, PEB_MAX, PEB_CD } from './sim.js';
 
 const TH = {
   day:   { g1: '#6fae4a', g2: '#79b851', g3: '#5f9a3e', dirt: '#b48a5a', dirt2: '#a27a4c', edge: '#8a6a40', dark: 0 },
@@ -99,6 +99,9 @@ export function createRenderer(canvas) {
       case 'rain': rainFlash = 40; for (let i = 0; i < 160; i++) P({ x: Math.random() * 416, y: OY - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(190,215,255,0.7)', size: 1, rain: true }); for (let i = 0; i < 30; i++) P({ ring: true, x: Math.random() * 416, y: OY + Math.random() * 256, size: 1, grow: 0.35, life: 30 + Math.random() * 30, color: 'rgba(220,235,255,0.7)' }); break;
       case 'goldGot': texts.push({ x: e.x, y: e.y - 14, s: '金のチョウ！ +' + e.n, t: 0, life: 90, c: '#ffe070', big: true }); for (let i = 0; i < 14; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 34, color: '#ffd040', size: 1.5 }); break;
       case 'dropOut': for (let i = 0; i < 6; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -Math.random() * 1.6, life: 18, color: '#c8f0ff', size: 1.5, g: 0.08 }); break;
+      case 'peb': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 1.5, life: 10, color: 'rgba(255,250,220,0.9)' }); for (let i = 0; i < 9; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 2 - 1, g: 0.12, life: 20, color: i % 3 ? '#b8b4a4' : '#8a6a42', size: 1.5 }); break;
+      case 'pebKill': texts.push({ x: e.x, y: e.y - 18, s: 'つぶて！ 露 +' + e.n, t: 0, life: 50, c: '#ffe9a0' }); break;
+      case 'pebNo': texts.push({ x: e.x, y: e.y - 10, s: '小石がない', t: 0, life: 26, c: '#d8c8b0' }); break;
       case 'dropGot': {
         texts.push({ x: e.x, y: e.y - 12, s: '露 +' + e.v, t: 0, life: 60, c: '#a8e8ff', big: e.v >= 20 });
         P({ ring: true, x: e.x, y: e.y - 4, size: 3, grow: 1.6, life: 16, color: '#c8f0ff' });
@@ -278,6 +281,26 @@ export function createRenderer(canvas) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(120,200,255,0.25)'; ctx.beginPath(); ctx.arc(x, y, r + 4 + Math.sin(frame * 0.15) * 1.5, 0, 6.28); ctx.fill(); ctx.restore();
       ctx.fillStyle = big ? '#7ad0ff' : '#9adcff'; ctx.beginPath(); ctx.moveTo(x, y - r * 1.7); ctx.quadraticCurveTo(x + r * 1.1, y - r * 0.2, x, y + r); ctx.quadraticCurveTo(x - r * 1.1, y - r * 0.2, x, y - r * 1.7); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(Math.round(x - r * 0.45), Math.round(y - r * 0.5), 2, 2);
+    }
+    // つぶて: 菜園から山なりに飛ぶ小石と、照準
+    for (const q of s.pebs || []) {
+      const k = q.t / PEB_FLY, x = q.x0 + (q.x - q.x0) * k, y = q.y0 + (q.y - q.y0) * k, h = Math.sin(k * Math.PI) * 26;
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x, y + 3, 3, 1.5, 0, 0, 6.28); ctx.fill();
+      for (let i = 1; i <= 3; i++) { const j = Math.max(0, k - i * 0.07); ctx.fillStyle = `rgba(255,250,220,${0.35 - i * 0.09})`; ctx.fillRect(q.x0 + (q.x - q.x0) * j - 1, q.y0 + (q.y - q.y0) * j - Math.sin(j * Math.PI) * 26 - 1, 2, 2); }
+      ctx.fillStyle = '#6a675c'; ctx.beginPath(); ctx.arc(x, y - h, 3, 0, 6.28); ctx.fill(); ctx.fillStyle = '#c8c4b4'; ctx.fillRect(x - 2, y - h - 2, 2, 2);
+    }
+    if (ui.mouse && !s.over && !(ui.build && ui.hover && ui.hover.ok) && !(ui.hover && s.grid[ui.hover.r][ui.hover.c] === 3)) {
+      const e = pebTarget(s, ui.mouse.x, ui.mouse.y);
+      if (e) {
+        const on = s.peb > 0, r = e.r + 5 + Math.sin(frame * 0.2) * 0.8; ctx.strokeStyle = on ? 'rgba(255,240,170,0.95)' : 'rgba(200,190,180,0.5)'; ctx.lineWidth = 1.5;
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + frame * 0.02; ctx.beginPath(); ctx.arc(e.x, e.y, r, a + 0.3, a + 1.2); ctx.stroke(); }
+      }
+    }
+    if (!s.over && !s.firstWait) for (let i = 0; i < PEB_MAX; i++) { // 手もちの小石（左下）
+      const x = OX + 9 + i * 10, y = OY + ROWS * T - 7, have = i < s.peb;
+      ctx.fillStyle = 'rgba(20,30,16,0.45)'; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 6.28); ctx.fill();
+      if (have) { ctx.fillStyle = '#8a8678'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.28); ctx.fill(); ctx.fillStyle = '#d0ccbc'; ctx.fillRect(x - 2, y - 2, 2, 2); }
+      else if (i === s.peb) { ctx.strokeStyle = '#d0ccbc'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 3.5, -1.57, -1.57 + 6.28 * s.pebT / PEB_CD); ctx.stroke(); }
     }
     for (const l of lines) drawLine(l);
     for (const q of parts) if (!q.glow) drawPart(q);
